@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.Locale;
 import java.util.function.Predicate;
 
@@ -26,6 +28,9 @@ import java.util.function.Predicate;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ChatbotStudentSearchServiceImpl implements ChatbotStudentSearchService {
+
+    // 이름 일부만 입력했을 때("김" 등) 한 번에 돌려주는 최대 학생 수
+    public static final int PARTIAL_MATCH_LIMIT = 20;
 
     private final ChatbotTeacherValidator teacherValidator;
     private final UserRepository userRepository;
@@ -73,18 +78,29 @@ public class ChatbotStudentSearchServiceImpl implements ChatbotStudentSearchServ
         return collectStudents(principal, studentName -> {
             String lowerName = studentName.toLowerCase(Locale.ROOT);
             return words.stream().anyMatch(lowerName::contains);
-        });
+        }).stream().limit(PARTIAL_MATCH_LIMIT).toList();
     }
 
-    // 수업마다 이름만 먼저 확인하고, 이름이 맞는 학생이 있는 수업만 결석·보강 횟수까지 조회한다
+    // 모든 수업의 학생 이름을 한 번에 조회해 이름이 맞는 수업만 찾고, 그 수업만 결석·보강 횟수까지 조회한다
     private List<ChatbotStudentResponse> collectStudents(JwtPrincipal principal, Predicate<String> nameFilter) {
         User teacher = userRepository.findByIdAndDeletedAtIsNull(principal.userId())
                 .orElseThrow(UserNotFoundException::new);
 
         List<ClassRoomEntity> classes = classRoomRepository.findAllByTeacher_IdOrderByCreatedAtDesc(teacher.getId());
+        if (classes.isEmpty()) {
+            return List.of();
+        }
+
+        List<Long> classIds = classes.stream().map(ClassRoomEntity::getId).toList();
+        Set<Long> matchedClassIds = memberRepository
+                .findAllByClassroom_IdInAndLeftAtIsNullAndUser_DeletedAtIsNull(classIds)
+                .stream()
+                .filter(member -> nameFilter.test(member.getUser().getName()))
+                .map(member -> member.getClassroom().getId())
+                .collect(Collectors.toSet());
 
         return classes.stream()
-                .filter(classroom -> hasMatchingStudent(classroom, nameFilter))
+                .filter(classroom -> matchedClassIds.contains(classroom.getId()))
                 .flatMap(classroom -> studentListService.getStudents(classroom.getId(), teacher).stream()
                         .filter(student -> nameFilter.test(student.name()))
                         .map(student -> new ChatbotStudentResponse(
@@ -97,12 +113,5 @@ public class ChatbotStudentSearchServiceImpl implements ChatbotStudentSearchServ
                                 student.makeupCount(),
                                 student.lastAbsenceDate())))
                 .toList();
-    }
-
-    private boolean hasMatchingStudent(ClassRoomEntity classroom, Predicate<String> nameFilter) {
-        return memberRepository
-                .findAllByClassroom_IdAndLeftAtIsNullAndUser_DeletedAtIsNullOrderByUser_NameAsc(classroom.getId())
-                .stream()
-                .anyMatch(member -> nameFilter.test(member.getUser().getName()));
     }
 }

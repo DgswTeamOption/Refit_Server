@@ -45,15 +45,13 @@ class ChatbotStudentSearchServiceTest {
         User teacher = teacher();
         ClassRoomEntity mathClass = classroom(10L, "수학반");
         ClassRoomEntity englishClass = classroom(20L, "영어반");
-        ClassRoomMemberEntity kim = member("김철수");
-        ClassRoomMemberEntity lee = member("이영희");
+        ClassRoomMemberEntity kim = member("김철수", mathClass);
+        ClassRoomMemberEntity lee = member("이영희", englishClass);
         when(userRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(teacher));
         when(classRoomRepository.findAllByTeacher_IdOrderByCreatedAtDesc(1L))
                 .thenReturn(List.of(mathClass, englishClass));
-        when(memberRepository.findAllByClassroom_IdAndLeftAtIsNullAndUser_DeletedAtIsNullOrderByUser_NameAsc(10L))
-                .thenReturn(List.of(kim));
-        when(memberRepository.findAllByClassroom_IdAndLeftAtIsNullAndUser_DeletedAtIsNullOrderByUser_NameAsc(20L))
-                .thenReturn(List.of(lee));
+        when(memberRepository.findAllByClassroom_IdInAndLeftAtIsNullAndUser_DeletedAtIsNull(List.of(10L, 20L)))
+                .thenReturn(List.of(kim, lee));
         when(studentListService.getStudents(eq(10L), any())).thenReturn(List.of(
                 new ClassRoomStudentResponse(100L, "김철수", null, 1L, 2L, null)));
 
@@ -68,11 +66,11 @@ class ChatbotStudentSearchServiceTest {
     void doesNotLookUpStudentsWhenNoNameIsMentioned() {
         User teacher = teacher();
         ClassRoomEntity mathClass = classroom(10L, "수학반");
-        ClassRoomMemberEntity kim = member("김철수");
+        ClassRoomMemberEntity kim = member("김철수", mathClass);
         when(userRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(teacher));
         when(classRoomRepository.findAllByTeacher_IdOrderByCreatedAtDesc(1L))
                 .thenReturn(List.of(mathClass));
-        when(memberRepository.findAllByClassroom_IdAndLeftAtIsNullAndUser_DeletedAtIsNullOrderByUser_NameAsc(10L))
+        when(memberRepository.findAllByClassroom_IdInAndLeftAtIsNullAndUser_DeletedAtIsNull(List.of(10L)))
                 .thenReturn(List.of(kim));
 
         assertThat(service.findMentionedStudents(principal, "이번달 현황")).isEmpty();
@@ -83,11 +81,11 @@ class ChatbotStudentSearchServiceTest {
     void partialNameMatchesStudentWhoseNameContainsTheWord() {
         User teacher = teacher();
         ClassRoomEntity mathClass = classroom(10L, "수학반");
-        ClassRoomMemberEntity kim = member("김철수");
-        ClassRoomMemberEntity lee = member("이영희");
+        ClassRoomMemberEntity kim = member("김철수", mathClass);
+        ClassRoomMemberEntity lee = member("이영희", mathClass);
         when(userRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(teacher));
         when(classRoomRepository.findAllByTeacher_IdOrderByCreatedAtDesc(1L)).thenReturn(List.of(mathClass));
-        when(memberRepository.findAllByClassroom_IdAndLeftAtIsNullAndUser_DeletedAtIsNullOrderByUser_NameAsc(10L))
+        when(memberRepository.findAllByClassroom_IdInAndLeftAtIsNullAndUser_DeletedAtIsNull(List.of(10L)))
                 .thenReturn(List.of(kim, lee));
         when(studentListService.getStudents(eq(10L), any())).thenReturn(List.of(
                 new ClassRoomStudentResponse(100L, "김철수", null, 1L, 2L, null),
@@ -96,6 +94,26 @@ class ChatbotStudentSearchServiceTest {
         List<ChatbotStudentResponse> result = service.findStudentsByPartialName(principal, "김");
 
         assertThat(result).extracting(ChatbotStudentResponse::name).containsExactly("김철수");
+    }
+
+    @Test
+    void partialNameResultIsCappedAtLimit() {
+        User teacher = teacher();
+        ClassRoomEntity mathClass = classroom(10L, "수학반");
+        List<ClassRoomMemberEntity> members = new java.util.ArrayList<>();
+        List<ClassRoomStudentResponse> students = new java.util.ArrayList<>();
+        for (int i = 0; i < ChatbotStudentSearchServiceImpl.PARTIAL_MATCH_LIMIT + 5; i++) {
+            members.add(member("김" + i, mathClass));
+            students.add(new ClassRoomStudentResponse(100L + i, "김" + i, null, 0L, 0L, null));
+        }
+        when(userRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(teacher));
+        when(classRoomRepository.findAllByTeacher_IdOrderByCreatedAtDesc(1L)).thenReturn(List.of(mathClass));
+        when(memberRepository.findAllByClassroom_IdInAndLeftAtIsNullAndUser_DeletedAtIsNull(List.of(10L)))
+                .thenReturn(members);
+        when(studentListService.getStudents(eq(10L), any())).thenReturn(students);
+
+        assertThat(service.findStudentsByPartialName(principal, "김"))
+                .hasSize(ChatbotStudentSearchServiceImpl.PARTIAL_MATCH_LIMIT);
     }
 
     private static User teacher() {
@@ -111,11 +129,12 @@ class ChatbotStudentSearchServiceTest {
         return classroom;
     }
 
-    private static ClassRoomMemberEntity member(String name) {
+    private static ClassRoomMemberEntity member(String name, ClassRoomEntity classroom) {
         User user = org.mockito.Mockito.mock(User.class);
         org.mockito.Mockito.lenient().when(user.getName()).thenReturn(name);
         ClassRoomMemberEntity member = org.mockito.Mockito.mock(ClassRoomMemberEntity.class);
         org.mockito.Mockito.lenient().when(member.getUser()).thenReturn(user);
+        org.mockito.Mockito.lenient().when(member.getClassroom()).thenReturn(classroom);
         return member;
     }
 }
