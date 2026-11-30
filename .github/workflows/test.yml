@@ -1,0 +1,36 @@
+name: Test
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      # 테스트용 더미 값 (실제 .env는 저장소에 없으므로 필요한 설정만 채운다)
+      - name: Run tests
+        env:
+          DB_URL: jdbc:h2:mem:testdb;MODE=MySQL
+          DB_USERNAME: sa
+          DB_PASSWORD: ''
+          JWT_SECRET: test-jwt-secret-test-jwt-secret-test-jwt-secret-1234
+          JWT_EMAIL_SECRET: test-email-secret-test-email-secret-test-email-1234
+          MAIL_USERNAME: test@example.com
+          MAIL_PASSWORD: test
+          GOOGLE_CLIENT_IDS: test-client-id
+        run: |
+          chmod +x gradlew
+          ./gradlew test --no-daemon
