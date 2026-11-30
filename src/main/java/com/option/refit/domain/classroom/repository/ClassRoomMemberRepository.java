@@ -7,6 +7,7 @@ import com.option.refit.domain.classroom.entity.ClassRoomMemberEntity;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,6 +43,11 @@ public interface ClassRoomMemberRepository
     @EntityGraph(attributePaths = "user")
     List<ClassRoomMemberEntity>
     findAllByClassroom_IdAndLeftAtIsNullAndUser_DeletedAtIsNullOrderByUser_NameAsc(Long classroomId);
+
+    // 여러 수업에 현재 참여 중인 학생을 한 번에 조회 (탈퇴한 사용자 제외, 챗봇 이름 검색용)
+    @EntityGraph(attributePaths = "user")
+    List<ClassRoomMemberEntity>
+    findAllByClassroom_IdInAndLeftAtIsNullAndUser_DeletedAtIsNull(Collection<Long> classroomIds);
 
     // 수업 삭제 시 해당 수업의 가입 기록(탈퇴 이력 포함)을 모두 삭제
     @Modifying
