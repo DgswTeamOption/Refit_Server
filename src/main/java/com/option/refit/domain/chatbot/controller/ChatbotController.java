@@ -74,7 +74,7 @@ public class ChatbotController {
     }
 
     @Operation(summary = "자유 텍스트 질문",
-            description = "규칙 기반 라우팅입니다. 학생 이름 포함 → 학생 정보, '추천' → 시간 추천(classId 선택), '미제안' → 미제안 학생, '이번달'/'현황' → 월 현황, 그 외 → 안내 메시지. type으로 결과 화면을 구분합니다.")
+            description = "규칙 기반 라우팅입니다. 학생 이름 포함 → 학생 정보, '추천' → 시간 추천(classId 선택), '미제안' → 미제안 학생, '이번달'/'현황' → 월 현황, 그 외 → 이름 일부 검색(최대 20명), 결과가 없으면 안내 메시지. type으로 결과 화면을 구분합니다.")
     @PostMapping("/query")
     public ApiResponse<ChatbotQueryResponse> query(
             @AuthenticationPrincipal JwtPrincipal principal,
