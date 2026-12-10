@@ -19,16 +19,6 @@ public interface MakeupAvailabilityRepository extends JpaRepository<MakeupAvaila
     // 보강 가능 시간 중복 등록 확인
     boolean existsByClassIdAndScheduleIdAndMakeupTime(Long classId, Long scheduleId, LocalDateTime makeupTime);
 
-    // 정원 체크 시 동시 신청으로 정원을 넘지 않도록 행을 잠그고 조회
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT a FROM MakeupAvailability a " +
-            "WHERE a.classId = :classId AND a.scheduleId = :scheduleId AND a.makeupTime = :makeupTime")
-    Optional<MakeupAvailability> findForUpdate(
-            @Param("classId") Long classId,
-            @Param("scheduleId") Long scheduleId,
-            @Param("makeupTime") LocalDateTime makeupTime
-    );
-
     // 학생 신청용: 일정(schedule)과 무관하게 수업·시간으로 보강 가능 시간을 찾는다 (가능 시간은 수업 단위로 열려 있고
     // schedule_id는 등록 시 지정한 일정일 뿐이라, 다른 학생도 같은 시간을 고를 수 있어야 한다). 같은 시간이 여러 건이면 id가 작은 건이 기준
     @Lock(LockModeType.PESSIMISTIC_WRITE)

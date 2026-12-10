@@ -70,10 +70,6 @@ public class MakeupAvailabilityResponse {
     @JsonProperty("lock_reason")
     private final String lockReason;
 
-    public MakeupAvailabilityResponse(MakeupAvailability availability) {
-        this(availability, 0, 0);
-    }
-
     public MakeupAvailabilityResponse(MakeupAvailability availability, long pendingCount, long approvedCount) {
         this.id = availability.getId();
         this.classId = availability.getClassId();

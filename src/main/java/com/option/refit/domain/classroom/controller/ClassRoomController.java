@@ -16,6 +16,7 @@ import com.option.refit.domain.classroom.service.ClassRoomListService;
 import com.option.refit.domain.classroom.service.ClassRoomStudentListService;
 import com.option.refit.domain.user.entity.User;
 import com.option.refit.domain.user.repository.UserRepository;
+import com.option.refit.global.error.userError.exception.UserNotFoundException;
 import com.option.refit.global.jwt.JwtPrincipal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -153,6 +154,6 @@ public class ClassRoomController {
     // JWT 인증 정보에서 사용자 ID를 가져와 실제 User 엔티티를 조회한다.
     private User getUser(JwtPrincipal principal) {
         return userRepository.findByIdAndDeletedAtIsNull(principal.userId())
-                .orElseThrow();
+                .orElseThrow(UserNotFoundException::new);
     }
 }

@@ -64,11 +64,11 @@ public class ChatbotController {
     }
 
     @Operation(summary = "보강 시간 추천 Top3",
-            description = "학생들이 신청한 (지나지 않은, 거절·취소 제외) 보강 시간대를 신청자 수 내림차순으로 최대 3개 반환합니다. 없는 수업이면 404, 본인 수업이 아니면 403, 집계할 신청이 없으면 404입니다.")
+            description = "학생들이 신청한 (지나지 않은, 거절·취소 제외) 보강 시간대를 신청자 수 내림차순으로 최대 3개 반환합니다. classId를 생략하면 본인의 전체 수업을 대상으로 합니다. 없는 수업이면 404, 본인 수업이 아니면 403, 집계할 신청이 없으면 404입니다.")
     @GetMapping("/recommend-time")
     public ApiResponse<List<ChatbotRecommendedTimeResponse>> recommendTime(
             @AuthenticationPrincipal JwtPrincipal principal,
-            @RequestParam Long classId
+            @RequestParam(required = false) Long classId
     ) {
         return ApiResponse.ok(recommendTimeService.recommend(principal, classId));
     }

@@ -24,6 +24,9 @@ public interface ClassRoomRepository
         @Query("SELECT c.id FROM ClassRoomEntity c WHERE c.teacher.id = :teacherId")
         List<Long> findIdsByTeacherId(@Param("teacherId") Long teacherId);
 
+        // 해당 파일을 배너로 쓰는 수업이 있는지 (파일 삭제 전 확인)
+        boolean existsByBannerImage_Id(Long fileId);
+
         // 특정 교사의 수업 목록 조회 시 교사 정보도 함께 조회
         @EntityGraph(attributePaths = {"teacher", "bannerImage"})
         List<ClassRoomEntity> findAllByTeacher_IdOrderByCreatedAtDesc(Long teacherId);

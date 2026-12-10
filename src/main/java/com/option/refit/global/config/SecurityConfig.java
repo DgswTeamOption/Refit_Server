@@ -23,7 +23,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     // 인증 없이 접근 가능한 공개 경로 (회원가입, 로그인, 이메일 인증, 아이디 중복확인 등)
-    private static final String[] PUBLIC_URLS = {
+    // JwtAuthenticationFilter도 이 목록으로 공개 경로를 판단한다
+    public static final String[] PUBLIC_URLS = {
             "/api/auth/**",
             "/api/user/email/**",
             "/uploads/**", // 업로드된 이미지 (앱의 Image 컴포넌트는 Authorization 헤더를 못 붙임)

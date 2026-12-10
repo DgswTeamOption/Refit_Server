@@ -16,10 +16,6 @@ import java.util.List;
 @Repository
 public interface MakeupRepository extends JpaRepository<Makeup, Long> {
 
-    // 시간대별 정원 체크: 제외할 상태(거절·취소)를 뺀 유효 신청(대기+승인) 수
-    long countByClassIdAndScheduleIdAndMakeupTimeAndApprovalStatusNotIn(
-            Long classId, Long scheduleId, LocalDateTime makeupTime, Collection<MakeupApprovalStatus> statuses);
-
     // 수업·시간별 유효 신청 수 (일정과 무관). 가능 시간은 수업 단위로 열려 있어 일정이 다른 학생의 신청도 같은 정원을 쓴다
     long countByClassIdAndMakeupTimeAndApprovalStatusNotIn(
             Long classId, LocalDateTime makeupTime, Collection<MakeupApprovalStatus> statuses);
