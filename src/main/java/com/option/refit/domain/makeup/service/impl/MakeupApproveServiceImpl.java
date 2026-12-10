@@ -1,5 +1,6 @@
 package com.option.refit.domain.makeup.service.impl;
 
+import com.option.refit.domain.classroom.service.ClassRoomAccessValidator;
 import com.option.refit.domain.makeup.dto.MakeupApproveRequest;
 import com.option.refit.domain.makeup.dto.MakeupApproveResponse;
 import com.option.refit.domain.makeup.entity.Makeup;
@@ -21,8 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class MakeupApproveServiceImpl implements MakeupApproveService {
 
     private final MakeupRepository makeupRepository;
+    private final ClassRoomAccessValidator accessValidator;
 
-    // TODO: 수업 도메인 머지 후 "본인이 담당하는 수업의 신청 건만" 처리하도록 검사 추가
     @Override
     @Transactional
     public MakeupApproveResponse processMakeup(JwtPrincipal principal, Long makeupId, MakeupApproveRequest request) {
@@ -37,6 +38,9 @@ public class MakeupApproveServiceImpl implements MakeupApproveService {
         // 존재하지 않는 보강 신청 (404)
         Makeup makeup = makeupRepository.findById(makeupId)
                 .orElseThrow(MakeupNotFoundException::new);
+
+        // 본인이 담당하는 수업의 신청 건만 처리 가능 (수업이 없으면 404, 담당이 아니면 403)
+        accessValidator.requireTeacher(makeup.getClassId(), principal.userId());
 
         // 이미 승인/거절 처리된 신청 (409)
         if (!makeup.isPending()) {

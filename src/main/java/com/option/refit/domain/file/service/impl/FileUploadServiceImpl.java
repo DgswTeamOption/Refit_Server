@@ -21,11 +21,21 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
 @Service
 public class FileUploadServiceImpl implements FileUploadService {
+
+    // 업로드를 허용하는 이미지 타입과 저장할 확장자 (SVG는 스크립트를 담을 수 있어 제외)
+    private static final Map<String, String> ALLOWED_IMAGE_TYPES = Map.of(
+            "image/jpeg", ".jpg",
+            "image/png", ".png",
+            "image/gif", ".gif",
+            "image/webp", ".webp"
+    );
 
     private final FileRepository fileRepository;
     private final UserRepository userRepository;
@@ -58,7 +68,8 @@ public class FileUploadServiceImpl implements FileUploadService {
                 .orElseThrow(UserNotFoundException::new);
 
         String originalFileName = getOriginalFileName(file);
-        String extension = extractExtension(originalFileName);
+        // 확장자는 사용자가 보낸 파일명이 아니라 허용된 이미지 타입에서 서버가 정한다 (.html/.svg 등으로 스크립트가 실행되는 것 방지)
+        String extension = ALLOWED_IMAGE_TYPES.get(normalizeContentType(file.getContentType()));
         String storedFileName = UUID.randomUUID() + extension;
         Path targetPath = uploadDirectory.resolve(storedFileName).normalize();
 
@@ -113,8 +124,7 @@ public class FileUploadServiceImpl implements FileUploadService {
             throw new EmptyFileException();
         }
 
-        String contentType = file.getContentType();
-        if (contentType == null || !contentType.startsWith("image/")) {
+        if (!ALLOWED_IMAGE_TYPES.containsKey(normalizeContentType(file.getContentType()))) {
             throw new InvalidFileFormatException();
         }
     }
@@ -131,10 +141,14 @@ public class FileUploadServiceImpl implements FileUploadService {
         return fileName.substring(fileName.lastIndexOf("/") + 1);
     }
 
-    // 원본 파일의 확장자 추출
-    private String extractExtension(String fileName) {
-        int dotIndex = fileName.lastIndexOf(".");
-        return dotIndex > 0 ? fileName.substring(dotIndex) : "";
+    // "image/PNG; charset=..." 같은 값을 "image/png"로 정리
+    private String normalizeContentType(String contentType) {
+        if (contentType == null) {
+            return "";
+        }
+        int semicolon = contentType.indexOf(';');
+        String type = semicolon >= 0 ? contentType.substring(0, semicolon) : contentType;
+        return type.trim().toLowerCase(Locale.ROOT);
     }
 
     // 파일이 지정된 업로드 폴더 안에 있는지 확인

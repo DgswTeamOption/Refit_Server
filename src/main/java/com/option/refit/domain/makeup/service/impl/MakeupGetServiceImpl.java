@@ -1,5 +1,6 @@
 package com.option.refit.domain.makeup.service.impl;
 
+import com.option.refit.domain.classroom.service.ClassRoomAccessValidator;
 import com.option.refit.domain.makeup.dto.MakeupResponse;
 import com.option.refit.domain.makeup.dto.MakeupScheduleResponse;
 import com.option.refit.domain.makeup.entity.MakeupApprovalStatus;
@@ -23,11 +24,12 @@ import java.util.List;
 public class MakeupGetServiceImpl implements MakeupGetService {
 
     private final MakeupRepository makeupRepository;
+    private final ClassRoomAccessValidator accessValidator;
 
-    // 선생님은 수업 전체, 학생은 본인 신청 건만 조회
-    // TODO: 수업 도메인 머지 후 수업 소속 여부 검사 추가
+    // 선생님은 수업 전체, 학생은 본인 신청 건만 조회 (담당 선생님이나 참여 중인 학생만 가능)
     @Override
     public List<MakeupResponse> getMakeups(JwtPrincipal principal, Long classId, Integer approvalStatus) {
+        accessValidator.requireTeacherOrMember(classId, principal.userId());
         MakeupApprovalStatus status = toStatus(approvalStatus);
 
         return makeupRepository.findList(classId, status, visibleStudentId(principal, null))
@@ -39,6 +41,7 @@ public class MakeupGetServiceImpl implements MakeupGetService {
     @Override
     public List<MakeupScheduleResponse> getMakeupSchedules(
             JwtPrincipal principal, Long classId, Long studentId, Long scheduleId, String makeupTime) {
+        accessValidator.requireTeacherOrMember(classId, principal.userId());
         LocalDateTime time = toDateTime(makeupTime);
 
         return makeupRepository.findSchedules(classId, visibleStudentId(principal, studentId), scheduleId, time)
