@@ -18,8 +18,6 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
 
     Optional<Attendance> findByScheduleId(Long scheduleId);
 
-    boolean existsByScheduleId(Long scheduleId);
-
     // 일정(회차)의 학생별 출석 기록 - (schedule_id, student_id) 유니크 제약과 같은 기준
     Optional<Attendance> findByScheduleIdAndStudentId(Long scheduleId, Long studentId);
 

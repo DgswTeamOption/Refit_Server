@@ -27,7 +27,6 @@ jobs:
           DB_USERNAME: sa
           DB_PASSWORD: ''
           JWT_SECRET: test-jwt-secret-test-jwt-secret-test-jwt-secret-1234
-          JWT_EMAIL_SECRET: test-email-secret-test-email-secret-test-email-1234
           MAIL_USERNAME: test@example.com
           MAIL_PASSWORD: test
           GOOGLE_CLIENT_IDS: test-client-id

@@ -20,7 +20,6 @@ public enum MakeupErrorCode implements ErrorCode {
     DUPLICATE_MAKEUP_AVAILABILITY(HttpStatus.CONFLICT, "이미 등록된 보강 가능 시간입니다"),
     INVALID_APPROVAL_STATUS(HttpStatus.BAD_REQUEST, "유효하지 않은 승인 상태입니다"),
     INVALID_DATE_RANGE(HttpStatus.BAD_REQUEST, "지난 날짜로는 신청할 수 없습니다"),
-    ACCESS_DENIED(HttpStatus.FORBIDDEN, "선생님만 이용할 수 있는 기능입니다"),
     METHOD_ARGUMENT_NOT_VALID(HttpStatus.BAD_REQUEST,"필수 입력값을 확인해주세요");
 
     private final HttpStatus httpStatus;

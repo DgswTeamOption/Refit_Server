@@ -1,7 +1,6 @@
 package com.option.refit.global.common;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.option.refit.global.error.ErrorCode;
 import com.option.refit.global.error.ErrorResponse;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -21,13 +20,5 @@ public class ApiResponse<T> {
 
     public static ApiResponse<Void> ok() {
         return new ApiResponse<>(true, null, null);
-    }
-
-    public static ApiResponse<Void> fail(ErrorCode errorCode) {
-        return new ApiResponse<>(false, null, ErrorResponse.of(errorCode));
-    }
-
-    public static ApiResponse<Void> fail(ErrorResponse errorResponse) {
-        return new ApiResponse<>(false, null, errorResponse);
     }
 }

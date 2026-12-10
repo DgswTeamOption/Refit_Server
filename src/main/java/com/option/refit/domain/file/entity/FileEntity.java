@@ -114,10 +114,6 @@ public class FileEntity {
         return contentType;
     }
 
-    public long getFileSize() {
-        return fileSize;
-    }
-
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
