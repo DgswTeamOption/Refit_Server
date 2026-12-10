@@ -28,6 +28,14 @@ public interface MakeupRepository extends JpaRepository<Makeup, Long> {
     boolean existsByStudentIdAndClassIdAndScheduleIdIsNullAndMakeupTimeAndApprovalStatusNotIn(
             Long studentId, Long classId, LocalDateTime makeupTime, Collection<MakeupApprovalStatus> statuses);
 
+    // 회차 중 유효한(거절·취소 제외) 보강이 걸린 회차 ID (반복 일정 수정·삭제 시 보존 대상)
+    @Query("SELECT DISTINCT m.scheduleId FROM Makeup m " +
+            "WHERE m.scheduleId IN :scheduleIds AND m.approvalStatus NOT IN :excluded")
+    List<Long> findScheduleIdsWithActiveMakeups(
+            @Param("scheduleIds") Collection<Long> scheduleIds,
+            @Param("excluded") Collection<MakeupApprovalStatus> excluded
+    );
+
     // 학생이 해당 회차에 대해 받은 보강 중 특정 승인 상태인 건 (NFC 출석에서 승인된 보강 확인용)
     List<Makeup> findByStudentIdAndClassIdAndScheduleIdAndApprovalStatus(
             Long studentId, Long classId, Long scheduleId, MakeupApprovalStatus status);

@@ -4,6 +4,8 @@ import com.option.refit.domain.schedule.entity.ScheduleEntity;
 import com.option.refit.domain.schedule.entity.ScheduleRuleEntity;
 import com.option.refit.domain.schedule.repository.ScheduleRepository;
 import com.option.refit.domain.schedule.repository.ScheduleRuleRepository;
+import com.option.refit.domain.makeup.entity.Makeup;
+import com.option.refit.domain.makeup.repository.MakeupRepository;
 import com.option.refit.domain.schedule.rule.ScheduleRuleGenerator;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +36,8 @@ class ScheduleRuleTest {
     private ScheduleRuleRepository ruleRepository;
     @Autowired
     private ScheduleRuleGenerator generator;
+    @Autowired
+    private MakeupRepository makeupRepository;
 
     @Test
     void generateCreatesFutureSessionsOnRuleWeekdayAndIsIdempotent() {
@@ -69,5 +73,24 @@ class ScheduleRuleTest {
         List<ScheduleEntity> left = scheduleRepository.findByClassIdOrderByStartTimeAsc(2L);
         assertEquals(1, left.size()); // 지난 회차만 남는다
         assertTrue(left.get(0).getStartTime().isBefore(LocalDateTime.now()));
+    }
+
+    @Test
+    void deleteFutureKeepsSessionsWithActiveMakeup() {
+        LocalDate tomorrow = LocalDate.now().plusDays(1);
+        ScheduleRuleEntity rule = ruleRepository.saveAndFlush(ScheduleRuleEntity.builder()
+                .classId(3L).studentId(10L).dayOfWeek(tomorrow.getDayOfWeek())
+                .startTime(LocalTime.of(16, 0)).endTime(LocalTime.of(17, 0)).build());
+        generator.generate(rule);
+        ScheduleEntity withMakeup = scheduleRepository.findByClassIdOrderByStartTimeAsc(3L).get(0);
+        makeupRepository.saveAndFlush(Makeup.builder().studentId(10L).teacherId(1L).classId(3L)
+                .scheduleId(withMakeup.getId()).makeupTime(tomorrow.plusDays(2).atTime(16, 0)).build());
+
+        generator.deleteFuture(rule.getId());
+        scheduleRepository.flush();
+
+        List<ScheduleEntity> left = scheduleRepository.findByClassIdOrderByStartTimeAsc(3L);
+        assertEquals(1, left.size()); // 대기 중인 보강이 걸린 회차만 남는다
+        assertEquals(withMakeup.getId(), left.get(0).getId());
     }
 }
