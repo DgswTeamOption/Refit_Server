@@ -1,10 +1,12 @@
 package com.option.refit.domain.file.service.impl;
 
+import com.option.refit.domain.classroom.repository.ClassRoomRepository;
 import com.option.refit.domain.file.entity.FileEntity;
 import com.option.refit.domain.file.repository.FileRepository;
 import com.option.refit.domain.file.service.FileDeleteService;
 import com.option.refit.global.error.fileError.exception.FileAccessDeniedException;
 import com.option.refit.global.error.fileError.exception.FileDeleteFailedException;
+import com.option.refit.global.error.fileError.exception.FileInUseException;
 import com.option.refit.global.error.fileError.exception.InvalidFilePathException;
 import com.option.refit.global.error.fileError.exception.UploadedFileNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,14 +25,17 @@ import java.nio.file.StandardCopyOption;
 public class FileDeleteServiceImpl implements FileDeleteService {
 
     private final FileRepository fileRepository;
+    private final ClassRoomRepository classRoomRepository;
 
     private final Path uploadDirectory;
 
     public FileDeleteServiceImpl(
             FileRepository fileRepository,
+            ClassRoomRepository classRoomRepository,
             @Value("${file.upload-dir:${user.home}/uploads}") String uploadDir
     ) {
         this.fileRepository = fileRepository;
+        this.classRoomRepository = classRoomRepository;
         this.uploadDirectory = Paths.get(uploadDir).toAbsolutePath().normalize();
     }
 
@@ -44,6 +49,11 @@ public class FileDeleteServiceImpl implements FileDeleteService {
         if (file.getUser().getId() == null
                 || !file.getUser().getId().equals(loginUserId)) {
             throw new FileAccessDeniedException();
+        }
+
+        // 수업 배너로 참조 중인 파일은 FK 때문에 지울 수 없으므로 409 (배너 교체·삭제 API를 먼저 사용)
+        if (classRoomRepository.existsByBannerImage_Id(fileId)) {
+            throw new FileInUseException();
         }
 
         Path filePath = uploadDirectory.resolve(file.getStoredFileName()).normalize();
