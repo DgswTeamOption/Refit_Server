@@ -36,8 +36,8 @@ public class Makeup extends BaseEntity {
     @Column(name = "makeup_time", nullable = false)
     private LocalDateTime makeupTime;
 
-    @Enumerated(EnumType.ORDINAL)
-    @Column(name = "approval_status", nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "approval_status", nullable = false, length = 20)
     private MakeupApprovalStatus approvalStatus;
 
     @Builder

@@ -39,8 +39,8 @@ public class User {
     @Column(name = "profile_image_url")
     private String profileImageUrl;
 
-    @Enumerated(EnumType.ORDINAL)
-    @Column(name = "role", updatable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role", updatable = false, length = 20)
     private Role role;
 
     @CreationTimestamp

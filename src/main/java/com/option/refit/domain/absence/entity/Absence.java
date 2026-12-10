@@ -37,8 +37,8 @@ public class Absence extends BaseEntity {
     @Column(name = "reason", nullable = false, length = 500)
     private String reason;
 
-    @Enumerated(EnumType.ORDINAL)
-    @Column(name = "status", nullable = false)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
     private AbsenceStatus status;
 
     @Column(name = "deleted_at")
