@@ -4,11 +4,13 @@ import com.option.refit.domain.classroom.repository.ClassRoomRepository;
 import com.option.refit.domain.file.entity.FileEntity;
 import com.option.refit.domain.file.repository.FileRepository;
 import com.option.refit.domain.file.service.FileDeleteService;
+import com.option.refit.domain.user.repository.UserRepository;
 import com.option.refit.global.error.fileError.exception.FileAccessDeniedException;
 import com.option.refit.global.error.fileError.exception.FileDeleteFailedException;
 import com.option.refit.global.error.fileError.exception.FileInUseException;
 import com.option.refit.global.error.fileError.exception.InvalidFilePathException;
 import com.option.refit.global.error.fileError.exception.UploadedFileNotFoundException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,20 +24,24 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 
 @Service
+@Slf4j
 public class FileDeleteServiceImpl implements FileDeleteService {
 
     private final FileRepository fileRepository;
     private final ClassRoomRepository classRoomRepository;
+    private final UserRepository userRepository;
 
     private final Path uploadDirectory;
 
     public FileDeleteServiceImpl(
             FileRepository fileRepository,
             ClassRoomRepository classRoomRepository,
+            UserRepository userRepository,
             @Value("${file.upload-dir:${user.home}/uploads}") String uploadDir
     ) {
         this.fileRepository = fileRepository;
         this.classRoomRepository = classRoomRepository;
+        this.userRepository = userRepository;
         this.uploadDirectory = Paths.get(uploadDir).toAbsolutePath().normalize();
     }
 
@@ -51,8 +57,10 @@ public class FileDeleteServiceImpl implements FileDeleteService {
             throw new FileAccessDeniedException();
         }
 
-        // 수업 배너로 참조 중인 파일은 FK 때문에 지울 수 없으므로 409 (배너 교체·삭제 API를 먼저 사용)
-        if (classRoomRepository.existsByBannerImage_Id(fileId)) {
+        // 수업 배너(FK)나 프로필 이미지(URL)로 사용 중인 파일은 지우면 화면이 깨지므로 409
+        // (배너 교체·삭제 또는 프로필 이미지 변경을 먼저 해야 함)
+        if (classRoomRepository.existsByBannerImage_Id(fileId)
+                || userRepository.existsByProfileImageUrlEndingWithAndDeletedAtIsNull(file.getImageUrl())) {
             throw new FileInUseException();
         }
 
@@ -101,7 +109,7 @@ public class FileDeleteServiceImpl implements FileDeleteService {
                         try {
                             Files.deleteIfExists(tempPath);
                         } catch (IOException e) {
-                            System.err.println("임시 파일 삭제 실패: " + tempPath);
+                            log.warn("임시 파일 삭제 실패: {}", tempPath, e);
                         }
                     }
 
@@ -124,7 +132,7 @@ public class FileDeleteServiceImpl implements FileDeleteService {
         try {
             Files.move(tempPath, filePath, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
-            System.err.println("파일 복구 실패: " + filePath);
+            log.error("파일 복구 실패: {}", filePath, e);
         }
     }
 }

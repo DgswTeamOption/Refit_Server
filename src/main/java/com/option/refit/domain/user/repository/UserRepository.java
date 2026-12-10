@@ -15,4 +15,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmailIdAndDeletedAtIsNull(String emailId);
 
     Optional<User> findByIdAndDeletedAtIsNull(Long id);
+
+    // 해당 업로드 파일(/uploads/...)을 프로필 이미지로 쓰는 활성 사용자가 있는지 (파일 삭제 전 확인)
+    boolean existsByProfileImageUrlEndingWithAndDeletedAtIsNull(String imageUrl);
 }
