@@ -31,6 +31,8 @@ spring:
     open-in-view: false
     properties:
       hibernate:
+        # DB에 저장·조회할 때도 한국 시간 기준으로 처리
+        jdbc.time_zone: Asia/Seoul
         # 지연 로딩 시 N+1 대신 IN 절로 묶어서 조회
         default_batch_fetch_size: 100
         jdbc.batch_size: 50
