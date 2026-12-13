@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-// 1차 버전: LLM 없이 키워드로 라우팅한다. 우선순위는 학생 이름 > 추천 > 미제안 > 이번달/현황 > 이름 일부 > 안내
+// 1차 버전: LLM 없이 키워드로 라우팅한다. 우선순위는 학생 이름 > 추천 > 미제안 > 이번달/현황 > 개인 정보 > 이름 일부 > 안내
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -28,6 +28,9 @@ public class ChatbotQueryServiceImpl implements ChatbotQueryService {
 
     static final String GUIDE_MESSAGE =
             "학생 이름을 입력하거나 '보강 시간 추천', '미제안 학생', '이번달 현황' 중 하나를 입력해 주세요.";
+
+    static final String ASK_STUDENT_NAME_MESSAGE =
+            "어떤 학생의 정보를 볼까요? 학생 이름을 입력해 주세요.";
 
     private final ChatbotStudentSearchService studentSearchService;
     private final ChatbotRecommendTimeService recommendTimeService;
@@ -48,7 +51,7 @@ public class ChatbotQueryServiceImpl implements ChatbotQueryService {
             return recommend(principal, request.classId());
         }
 
-        if (message.contains("미제안")) {
+        if (message.contains("미제안") || message.contains("제안하지 않은") || message.contains("제안 안")) {
             List<ChatbotUnproposedStudentResponse> unproposed = unproposedStudentService.getUnproposedStudents(principal);
             String text = unproposed.isEmpty()
                     ? "보강 시간이 제안되지 않은 학생이 없어요."
@@ -61,6 +64,11 @@ public class ChatbotQueryServiceImpl implements ChatbotQueryService {
             String text = status.month() + "월 결석 " + status.absenceCount() + "건, 보강 "
                     + status.makeupCount() + "건(대기 " + status.pendingMakeupCount() + "건)이에요.";
             return new ChatbotQueryResponse(ChatbotQueryType.MONTHLY_STATUS, text, status);
+        }
+
+        // "학생 개인 정보" 버튼: 이름이 없으면 어떤 학생인지 되묻는다
+        if (message.contains("개인 정보") || message.contains("개인정보")) {
+            return new ChatbotQueryResponse(ChatbotQueryType.GUIDE, ASK_STUDENT_NAME_MESSAGE, null);
         }
 
         // 키워드도 없으면 이름 일부만 입력한 경우(예: "김")로 보고 부분 일치 학생을 찾는다

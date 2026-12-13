@@ -78,6 +78,24 @@ class ChatbotQueryServiceTest {
     }
 
     @Test
+    void routesUnproposedButtonText() {
+        when(studentSearchService.findMentionedStudents(eq(teacher), any())).thenReturn(List.of());
+        when(unproposedStudentService.getUnproposedStudents(teacher)).thenReturn(List.of());
+
+        assertThat(query("보강 시간을 제안하지 않은 학생").type()).isEqualTo(ChatbotQueryType.UNPROPOSED_STUDENTS);
+    }
+
+    @Test
+    void personalInfoButtonAsksForStudentName() {
+        when(studentSearchService.findMentionedStudents(eq(teacher), any())).thenReturn(List.of());
+
+        ChatbotQueryResponse response = query("학생 개인 정보를 한눈에 보여줘");
+
+        assertThat(response.type()).isEqualTo(ChatbotQueryType.GUIDE);
+        assertThat(response.message()).contains("학생 이름");
+    }
+
+    @Test
     void routesMonthlyKeywords() {
         when(studentSearchService.findMentionedStudents(eq(teacher), any())).thenReturn(List.of());
         when(monthlyStatusService.getMonthlyStatus(teacher))
