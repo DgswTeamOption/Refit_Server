@@ -27,6 +27,10 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
     // 수업의 특정 날짜 출석 기록 전체
     List<Attendance> findByClassIdAndAttendanceDate(Long classId, LocalDate attendanceDate);
 
+    // 학생의 특정 상태 출석 기록 (최근 날짜부터)
+    List<Attendance> findByClassIdAndStudentIdAndStatusOrderByAttendanceDateDescIdDesc(
+            Long classId, Long studentId, AttendanceStatus status);
+
     // 학생 본인의 기간별 출석 내역
     List<Attendance> findByClassIdAndStudentIdAndAttendanceDateBetweenOrderByAttendanceDateAscIdAsc(
             Long classId, Long studentId, LocalDate from, LocalDate to);

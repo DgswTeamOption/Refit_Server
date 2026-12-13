@@ -7,9 +7,7 @@ import com.option.refit.domain.attendance.entity.AttendanceStatus;
 import com.option.refit.domain.attendance.repository.AttendanceRepository;
 import com.option.refit.domain.attendance.service.AttendanceCheckInService;
 import com.option.refit.domain.classroom.service.ClassRoomAccessValidator;
-import com.option.refit.domain.makeup.entity.Makeup;
-import com.option.refit.domain.makeup.entity.MakeupApprovalStatus;
-import com.option.refit.domain.makeup.repository.MakeupRepository;
+import com.option.refit.domain.makeup.service.MakeupScheduleManager;
 import com.option.refit.domain.schedule.entity.ScheduleEntity;
 import com.option.refit.domain.schedule.repository.ScheduleRepository;
 import com.option.refit.domain.user.entity.Role;
@@ -27,7 +25,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.LocalDateTime;
 
 @Service
@@ -36,7 +33,7 @@ public class AttendanceCheckInServiceImpl implements AttendanceCheckInService {
 
     private final AttendanceRepository attendanceRepository;
     private final ScheduleRepository scheduleRepository;
-    private final MakeupRepository makeupRepository;
+    private final MakeupScheduleManager makeupScheduleManager;
     private final ClassRoomAccessValidator accessValidator;
 
     // 시작 몇 분 전부터 출석할 수 있는지 (기존 NFC 출석 정책과 같은 기본값 10분)
@@ -77,25 +74,15 @@ public class AttendanceCheckInServiceImpl implements AttendanceCheckInService {
             throw new AlreadyAttendedException();
         }
 
-        // 정규 수업 시간이면 정규 출석, 아니면 승인된 보강 시간인지 확인. 둘 다 아니면 출석 불가 (400)
+        // 수업 시간이 아니면 출석 불가 (400). 보강은 승인 때 만든 보강 날짜의 회차에 출석한다.
         AttendanceStatus status = judge(schedule.getStartTime(), schedule.getEndTime(), now);
-        boolean makeup = false;
-        if (status == null) {
-            status = judgeMakeup(studentId, classId, schedule, now);
-            makeup = status != null;
-        }
         if (status == null) {
             throw new OutsideAttendanceTimeException();
         }
 
+        // 선생님이 먼저 결석으로 처리한 회차는 NFC로 바꿀 수 없음 (409, 선생님 처리 우선)
         if (existing != null) {
-            // 선생님이 먼저 결석으로 처리한 회차: 정규 출석으로는 바꿀 수 없고(409, 선생님 처리 우선),
-            // 승인된 보강 시간에 출석하는 경우에만 결석 기록을 출석(지각)으로 바꾼다.
-            if (!makeup) {
-                throw new AbsenceAlreadyRecordedException();
-            }
-            existing.checkInByNfc(status, now);
-            return new AttendanceResponse(existing);
+            throw new AbsenceAlreadyRecordedException();
         }
 
         Attendance attendance = Attendance.builder()
@@ -108,25 +95,15 @@ public class AttendanceCheckInServiceImpl implements AttendanceCheckInService {
                 .checkedAt(now)
                 .build();
 
+        // 이 회차에 출석했으면 남아 있는 보강은 취소
+        makeupScheduleManager.cancelUpcoming(scheduleId, now);
+
         try {
             return new AttendanceResponse(attendanceRepository.saveAndFlush(attendance));
         } catch (DataIntegrityViolationException e) {
             // 동시에 같은 요청이 들어오면 (schedule_id, student_id) 유니크 제약이 하나만 통과시키고 나머지는 중복(409)
             throw new AlreadyAttendedException();
         }
-    }
-
-    // 승인(approval_status=1)된 보강 중 지금 출석 가능한 시간대가 있으면 그 상태를 반환
-    private AttendanceStatus judgeMakeup(Long studentId, Long classId, ScheduleEntity schedule, LocalDateTime now) {
-        Duration length = Duration.between(schedule.getStartTime(), schedule.getEndTime());
-        for (Makeup makeup : makeupRepository.findByStudentIdAndClassIdAndScheduleIdAndApprovalStatus(
-                studentId, classId, schedule.getId(), MakeupApprovalStatus.APPROVED)) {
-            AttendanceStatus status = judge(makeup.getMakeupTime(), makeup.getMakeupTime().plus(length), now);
-            if (status != null) {
-                return status;
-            }
-        }
-        return null;
     }
 
     // 출석 가능 시간 안이면 PRESENT/LATE, 밖이면 null
