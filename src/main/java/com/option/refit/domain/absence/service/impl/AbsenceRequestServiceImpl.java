@@ -7,6 +7,7 @@ import com.option.refit.domain.absence.entity.AbsenceStatus;
 import com.option.refit.domain.absence.repository.AbsenceRepository;
 import com.option.refit.domain.absence.service.AbsenceRequestService;
 import com.option.refit.domain.classroom.service.ClassRoomAccessValidator;
+import com.option.refit.domain.notification.service.NotificationNotifier;
 import com.option.refit.global.error.absenceError.exception.DuplicateAbsenceException;
 import com.option.refit.global.error.absenceError.exception.InvalidDateRangeException;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ public class AbsenceRequestServiceImpl implements AbsenceRequestService {
 
     private final AbsenceRepository absenceRepository;
     private final ClassRoomAccessValidator accessValidator;
+    private final NotificationNotifier notifier;
 
     @Override
     @Transactional
@@ -46,6 +48,8 @@ public class AbsenceRequestServiceImpl implements AbsenceRequestService {
                 .reason(request.getReason())
                 .build();
 
-        return new AbsenceResponse(absenceRepository.save(absence));
+        Absence saved = absenceRepository.save(absence);
+        notifier.absenceRequested(saved);
+        return new AbsenceResponse(saved);
     }
 }

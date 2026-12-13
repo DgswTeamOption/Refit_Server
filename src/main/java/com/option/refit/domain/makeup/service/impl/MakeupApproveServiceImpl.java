@@ -11,6 +11,7 @@ import com.option.refit.domain.makeup.entity.MakeupApprovalStatus;
 import com.option.refit.domain.makeup.repository.MakeupRepository;
 import com.option.refit.domain.makeup.service.MakeupApproveService;
 import com.option.refit.domain.makeup.service.MakeupScheduleManager;
+import com.option.refit.domain.notification.service.NotificationNotifier;
 import com.option.refit.domain.user.entity.Role;
 import com.option.refit.global.error.makeupError.exception.AlreadyProcessedMakeupException;
 import com.option.refit.global.error.makeupError.exception.InvalidApprovalStatusException;
@@ -31,6 +32,7 @@ public class MakeupApproveServiceImpl implements MakeupApproveService {
     private final ClassRoomAccessValidator accessValidator;
     private final AttendanceRepository attendanceRepository;
     private final MakeupScheduleManager makeupScheduleManager;
+    private final NotificationNotifier notifier;
 
     @Override
     @Transactional
@@ -64,6 +66,7 @@ public class MakeupApproveServiceImpl implements MakeupApproveService {
         } else {
             makeup.reject();
         }
+        notifier.makeupProcessed(makeup, target == MakeupApprovalStatus.APPROVED);
         return new MakeupApproveResponse(makeup);
     }
 

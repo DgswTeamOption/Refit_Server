@@ -6,6 +6,7 @@ import com.option.refit.domain.notice.dto.NoticeRequest;
 import com.option.refit.domain.notice.entity.NoticeEntity;
 import com.option.refit.domain.notice.repository.NoticeRepository;
 import com.option.refit.domain.notice.service.NoticeCreateService;
+import com.option.refit.domain.notification.service.NotificationNotifier;
 import com.option.refit.domain.user.entity.Role;
 import com.option.refit.global.error.classError.exception.ClassNotFoundException;
 import com.option.refit.global.error.noticeError.exception.NoticePermissionDeniedException;
@@ -19,6 +20,7 @@ public class NoticeCreateServiceImpl implements NoticeCreateService {
 
     private final NoticeRepository noticeRepository;
     private final ClassRoomRepository classRoomRepository;
+    private final NotificationNotifier notifier;
 
     @Override
     @Transactional
@@ -45,6 +47,8 @@ public class NoticeCreateServiceImpl implements NoticeCreateService {
                 .content(request.getContent())
                 .build();
 
-        return noticeRepository.save(notice).getId();
+        Long noticeId = noticeRepository.save(notice).getId();
+        notifier.noticeCreated(classroom, request.getTitle());
+        return noticeId;
     }
 }

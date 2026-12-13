@@ -3,6 +3,7 @@ package com.option.refit.domain.absence.service.impl;
 import com.option.refit.domain.absence.entity.Absence;
 import com.option.refit.domain.absence.repository.AbsenceRepository;
 import com.option.refit.domain.absence.service.AbsenceCancelService;
+import com.option.refit.domain.notification.service.NotificationNotifier;
 import com.option.refit.global.error.absenceError.exception.AbsenceAccessDeniedException;
 import com.option.refit.global.error.absenceError.exception.AbsenceNotFoundException;
 import com.option.refit.global.error.absenceError.exception.AlreadyProcessedAbsenceException;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class AbsenceCancelServiceImpl implements AbsenceCancelService {
 
     private final AbsenceRepository absenceRepository;
+    private final NotificationNotifier notifier;
 
     @Override
     @Transactional
@@ -33,5 +35,6 @@ public class AbsenceCancelServiceImpl implements AbsenceCancelService {
         }
 
         absence.cancel();
+        notifier.absenceCancelled(absence);
     }
 }
