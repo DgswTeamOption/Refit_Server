@@ -7,6 +7,7 @@ import com.option.refit.domain.attendance.entity.AttendanceStatus;
 import com.option.refit.domain.attendance.repository.AttendanceRepository;
 import com.option.refit.domain.attendance.service.AttendanceMarkService;
 import com.option.refit.domain.classroom.service.ClassRoomAccessValidator;
+import com.option.refit.domain.makeup.service.MakeupScheduleManager;
 import com.option.refit.domain.schedule.entity.ScheduleEntity;
 import com.option.refit.domain.schedule.repository.ScheduleRepository;
 import com.option.refit.global.error.scheduleError.exception.ScheduleNotFoundException;
@@ -15,6 +16,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+
 @Service
 @RequiredArgsConstructor
 public class AttendanceMarkServiceImpl implements AttendanceMarkService {
@@ -22,6 +25,7 @@ public class AttendanceMarkServiceImpl implements AttendanceMarkService {
     private final AttendanceRepository attendanceRepository;
     private final ScheduleRepository scheduleRepository;
     private final ClassRoomAccessValidator accessValidator;
+    private final MakeupScheduleManager makeupScheduleManager;
 
     @Override
     @Transactional
@@ -48,6 +52,11 @@ public class AttendanceMarkServiceImpl implements AttendanceMarkService {
                         .status(status)
                         .method(AttendanceMethod.MANUAL)
                         .build()));
+
+        // 원래 회차에 출석(지각 포함) 처리했으면 남아 있는 보강은 취소
+        if (status != AttendanceStatus.ABSENT) {
+            makeupScheduleManager.cancelUpcoming(scheduleId, LocalDateTime.now());
+        }
 
         return new AttendanceResponse(attendance);
     }

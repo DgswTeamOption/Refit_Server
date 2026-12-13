@@ -70,11 +70,4 @@ public class Attendance extends BaseEntity {
         this.method = AttendanceMethod.MANUAL;
         this.checkedAt = LocalDateTime.now();
     }
-
-    // 선생님이 결석으로 처리해 둔 보강 회차를 학생이 NFC로 출석하면 출석(또는 지각)으로 바꾼다.
-    public void checkInByNfc(AttendanceStatus status, LocalDateTime checkedAt) {
-        this.status = status;
-        this.method = AttendanceMethod.NFC;
-        this.checkedAt = checkedAt;
-    }
 }
