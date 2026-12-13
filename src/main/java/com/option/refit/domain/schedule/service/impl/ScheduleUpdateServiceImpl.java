@@ -1,5 +1,6 @@
 package com.option.refit.domain.schedule.service.impl;
 
+import com.option.refit.domain.notification.service.NotificationNotifier;
 import com.option.refit.domain.schedule.dto.ScheduleRequest;
 import com.option.refit.domain.schedule.entity.ScheduleEntity;
 import com.option.refit.domain.schedule.repository.ScheduleRepository;
@@ -18,6 +19,7 @@ public class ScheduleUpdateServiceImpl implements ScheduleUpdateService {
 
     private final ScheduleRepository scheduleRepository;
     private final ClassRoomAccessValidator accessValidator;
+    private final NotificationNotifier notifier;
 
     @Override
     @Transactional
@@ -33,5 +35,6 @@ public class ScheduleUpdateServiceImpl implements ScheduleUpdateService {
                 .orElseThrow(() -> new ScheduleNotFoundException());
 
         schedule.updateTime(request.getStartTime(), request.getEndTime());
+        notifier.scheduleChanged(classId, schedule.getStudentId());
     }
 }

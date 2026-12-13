@@ -41,6 +41,9 @@ class NoticeServiceTest {
     @Mock
     private ClassRoomMemberRepository classRoomMemberRepository;
 
+    @Mock
+    private com.option.refit.domain.notification.service.NotificationNotifier notifier;
+
     private NoticeCreateServiceImpl createService;
     private NoticeGetServiceImpl getService;
     private NoticeUpdateServiceImpl updateService;
@@ -50,7 +53,8 @@ class NoticeServiceTest {
     void setUp() {
         createService = new NoticeCreateServiceImpl(
                 noticeRepository,
-                classRoomRepository
+                classRoomRepository,
+                notifier
         );
 
         getService = new NoticeGetServiceImpl(

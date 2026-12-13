@@ -1,6 +1,7 @@
 package com.option.refit.domain.schedule.service;
 
 import com.option.refit.domain.classroom.service.ClassRoomAccessValidator;
+import com.option.refit.domain.notification.service.NotificationNotifier;
 import com.option.refit.domain.schedule.dto.ScheduleRuleRequest.ScheduleRuleCreateRequest;
 import com.option.refit.domain.schedule.dto.ScheduleRuleRequest.ScheduleRuleUpdateRequest;
 import com.option.refit.domain.schedule.dto.ScheduleRuleResponse;
@@ -30,6 +31,7 @@ public class ScheduleRuleService {
     private final ScheduleRuleRepository ruleRepository;
     private final ScheduleRuleGenerator generator;
     private final ClassRoomAccessValidator accessValidator;
+    private final NotificationNotifier notifier;
 
     @Transactional
     public Long create(JwtPrincipal principal, Long classId, ScheduleRuleCreateRequest request) {
@@ -60,6 +62,7 @@ public class ScheduleRuleService {
         rule.update(request.getDayOfWeek(), request.getStartTime(), request.getEndTime());
         generator.deleteFuture(ruleId); // 앞으로의 회차를 새 요일/시간으로 다시 만든다
         generator.generate(rule);
+        notifier.scheduleChanged(classId, rule.getStudentId());
     }
 
     @Transactional

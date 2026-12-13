@@ -4,6 +4,7 @@ import com.option.refit.domain.makeup.dto.MakeupApproveResponse;
 import com.option.refit.domain.makeup.entity.Makeup;
 import com.option.refit.domain.makeup.repository.MakeupRepository;
 import com.option.refit.domain.makeup.service.MakeupCancelService;
+import com.option.refit.domain.notification.entity.NotificationType;
 import com.option.refit.domain.notification.service.NotificationSendService;
 import com.option.refit.domain.user.repository.UserRepository;
 import com.option.refit.global.error.makeupError.exception.AlreadyProcessedMakeupException;
@@ -20,8 +21,6 @@ import java.time.format.DateTimeFormatter;
 @RequiredArgsConstructor
 public class MakeupCancelServiceImpl implements MakeupCancelService {
 
-    // 알림 유형: 보강 신청 취소 (0 제안, 1 승인, 2 거절, 3 공지, 4 일정 변경, 5 취소)
-    private static final String NOTIFICATION_TYPE_MAKEUP_CANCELLED = "5";
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final MakeupRepository makeupRepository;
@@ -57,7 +56,7 @@ public class MakeupCancelServiceImpl implements MakeupCancelService {
                 makeup.getStudentId(),
                 makeup.getTeacherId(),
                 studentName + " 학생이 " + makeup.getMakeupTime().format(TIME_FORMAT) + " 보강 신청을 취소했습니다",
-                NOTIFICATION_TYPE_MAKEUP_CANCELLED
+                NotificationType.MAKEUP_CANCELLED
         );
 
         return new MakeupApproveResponse(makeup);

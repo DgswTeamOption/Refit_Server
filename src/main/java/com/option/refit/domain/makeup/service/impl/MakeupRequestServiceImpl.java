@@ -11,6 +11,7 @@ import com.option.refit.domain.makeup.entity.MakeupAvailability;
 import com.option.refit.domain.makeup.repository.MakeupAvailabilityRepository;
 import com.option.refit.domain.makeup.repository.MakeupRepository;
 import com.option.refit.domain.makeup.service.MakeupRequestService;
+import com.option.refit.domain.notification.service.NotificationNotifier;
 import com.option.refit.domain.schedule.entity.ScheduleEntity;
 import com.option.refit.domain.schedule.repository.ScheduleRepository;
 import com.option.refit.domain.user.entity.Role;
@@ -38,6 +39,7 @@ public class MakeupRequestServiceImpl implements MakeupRequestService {
     private final ScheduleRepository scheduleRepository;
     private final ClassRoomRepository classRoomRepository;
     private final ClassRoomMemberRepository classRoomMemberRepository;
+    private final NotificationNotifier notifier;
 
     @Override
     @Transactional
@@ -94,7 +96,9 @@ public class MakeupRequestServiceImpl implements MakeupRequestService {
                 .makeupTime(request.getMakeupTime())
                 .build();
 
-        return new MakeupResponse(makeupRepository.save(makeup));
+        Makeup saved = makeupRepository.save(makeup);
+        notifier.makeupRequested(saved);
+        return new MakeupResponse(saved);
     }
 
     // 학생이 직접 제안: 가능 시간 등록·정원 없이 선생님(수업 담당)에게 바로 대기 상태로 신청한다
@@ -127,6 +131,8 @@ public class MakeupRequestServiceImpl implements MakeupRequestService {
                 .makeupTime(request.getMakeupTime())
                 .build();
 
-        return new MakeupResponse(makeupRepository.save(makeup));
+        Makeup saved = makeupRepository.save(makeup);
+        notifier.makeupRequested(saved);
+        return new MakeupResponse(saved);
     }
 }

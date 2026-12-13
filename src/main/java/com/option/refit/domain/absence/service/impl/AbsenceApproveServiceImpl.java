@@ -5,6 +5,7 @@ import com.option.refit.domain.absence.entity.Absence;
 import com.option.refit.domain.absence.repository.AbsenceRepository;
 import com.option.refit.domain.absence.service.AbsenceApproveService;
 import com.option.refit.domain.classroom.service.ClassRoomAccessValidator;
+import com.option.refit.domain.notification.service.NotificationNotifier;
 import com.option.refit.domain.user.entity.Role;
 import com.option.refit.global.error.absenceError.exception.AbsenceNotFoundException;
 import com.option.refit.global.error.absenceError.exception.AlreadyProcessedAbsenceException;
@@ -20,12 +21,14 @@ public class AbsenceApproveServiceImpl implements AbsenceApproveService {
 
     private final AbsenceRepository absenceRepository;
     private final ClassRoomAccessValidator accessValidator;
+    private final NotificationNotifier notifier;
 
     @Override
     @Transactional
     public AbsenceResponse approve(JwtPrincipal principal, Long absenceId) {
         Absence absence = getProcessableAbsence(principal, absenceId);
         absence.approve();
+        notifier.absenceProcessed(absence, true);
         return new AbsenceResponse(absence);
     }
 
@@ -34,6 +37,7 @@ public class AbsenceApproveServiceImpl implements AbsenceApproveService {
     public AbsenceResponse reject(JwtPrincipal principal, Long absenceId) {
         Absence absence = getProcessableAbsence(principal, absenceId);
         absence.reject();
+        notifier.absenceProcessed(absence, false);
         return new AbsenceResponse(absence);
     }
 
