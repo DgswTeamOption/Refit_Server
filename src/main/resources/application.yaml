@@ -81,9 +81,10 @@ file:
 nfc:
   attendance-url: ${NFC_ATTENDANCE_URL:https://refit.team/nfc/attendance}
 
-# NFC 출석 시간 정책 (분). 시작 early-minutes 전부터 출석 가능, 시작 후 late-after-minutes까지는 출석(PRESENT),
-# 그 이후 수업 종료까지는 지각(LATE), 종료 후에는 출석 불가. 보강은 보강 시작 시각 기준 + 원래 회차와 같은 수업 시간.
+# NFC 출석 시간 정책 (분). 수업 시작 전 early-minutes부터 시작 후 after-start-minutes까지 태그 가능.
+# 시작 후 late-after-minutes까지는 출석(PRESENT), 그 이후에는 지각(LATE). 보강도 보강 시작 시각 기준.
 attendance:
   nfc:
-    early-minutes: ${ATTENDANCE_NFC_EARLY_MINUTES:10}
+    early-minutes: ${ATTENDANCE_NFC_EARLY_MINUTES:30}
+    after-start-minutes: ${ATTENDANCE_NFC_AFTER_START_MINUTES:30}
     late-after-minutes: ${ATTENDANCE_NFC_LATE_AFTER_MINUTES:10}
