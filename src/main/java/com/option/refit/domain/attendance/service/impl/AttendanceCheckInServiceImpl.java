@@ -36,11 +36,15 @@ public class AttendanceCheckInServiceImpl implements AttendanceCheckInService {
     private final MakeupScheduleManager makeupScheduleManager;
     private final ClassRoomAccessValidator accessValidator;
 
-    // 시작 몇 분 전부터 출석할 수 있는지 (기존 NFC 출석 정책과 같은 기본값 10분)
-    @Value("${attendance.nfc.early-minutes:10}")
+    // 시작 몇 분 전부터 출석할 수 있는지
+    @Value("${attendance.nfc.early-minutes:30}")
     private long earlyMinutes;
 
-    // 시작 후 몇 분까지를 정상 출석으로 보는지. 이후 수업 종료까지는 지각
+    // 시작 몇 분 후까지 출석할 수 있는지
+    @Value("${attendance.nfc.after-start-minutes:30}")
+    private long afterStartMinutes;
+
+    // 시작 후 몇 분까지를 정상 출석으로 보는지. 이후에는 지각
     @Value("${attendance.nfc.late-after-minutes:10}")
     private long lateAfterMinutes;
 
@@ -75,7 +79,7 @@ public class AttendanceCheckInServiceImpl implements AttendanceCheckInService {
         }
 
         // 수업 시간이 아니면 출석 불가 (400). 보강은 승인 때 만든 보강 날짜의 회차에 출석한다.
-        AttendanceStatus status = judge(schedule.getStartTime(), schedule.getEndTime(), now);
+        AttendanceStatus status = judge(schedule.getStartTime(), now);
         if (status == null) {
             throw new OutsideAttendanceTimeException();
         }
@@ -107,8 +111,8 @@ public class AttendanceCheckInServiceImpl implements AttendanceCheckInService {
     }
 
     // 출석 가능 시간 안이면 PRESENT/LATE, 밖이면 null
-    private AttendanceStatus judge(LocalDateTime start, LocalDateTime end, LocalDateTime now) {
-        if (now.isBefore(start.minusMinutes(earlyMinutes)) || now.isAfter(end)) {
+    AttendanceStatus judge(LocalDateTime start, LocalDateTime now) {
+        if (now.isBefore(start.minusMinutes(earlyMinutes)) || now.isAfter(start.plusMinutes(afterStartMinutes))) {
             return null;
         }
         return now.isAfter(start.plusMinutes(lateAfterMinutes)) ? AttendanceStatus.LATE : AttendanceStatus.PRESENT;
