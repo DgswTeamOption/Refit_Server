@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.format.DateTimeFormatter;
 
-// 결석·보강·공지·일정 변경 알림 문구를 만들어 보낸다.
+// 결석·보강·공지·일정 변경·수업 참여/탈퇴 알림 문구를 만들어 보낸다.
 // 호출한 쪽의 트랜잭션에 참여하므로 본 작업이 롤백되면 알림도 함께 롤백된다.
 @Component
 @RequiredArgsConstructor
@@ -79,6 +79,20 @@ public class NotificationNotifier {
         ClassRoomEntity classRoom = findClass(classId);
         sendService.send(teacherId(classRoom), studentId, studentId,
                 classRoom.getName() + " 수업 일정이 변경되었습니다", NotificationType.SCHEDULE_CHANGED);
+    }
+
+    // 학생이 수업에 참여하면 담당 선생님에게
+    public void classJoined(ClassRoomEntity classRoom, Long studentId) {
+        sendService.send(teacherId(classRoom), studentId, teacherId(classRoom),
+                studentName(studentId) + " 학생이 " + classRoom.getName() + " 수업에 참여했습니다",
+                NotificationType.CLASS_JOINED);
+    }
+
+    // 학생이 수업에서 나가면 담당 선생님에게
+    public void classLeft(ClassRoomEntity classRoom, Long studentId) {
+        sendService.send(teacherId(classRoom), studentId, teacherId(classRoom),
+                studentName(studentId) + " 학생이 " + classRoom.getName() + " 수업에서 나갔습니다",
+                NotificationType.CLASS_LEFT);
     }
 
     private ClassRoomEntity findClass(Long classId) {
