@@ -14,5 +14,6 @@ public enum NotificationType {
     ABSENCE_CANCELLED,
     CLASS_JOINED,
     CLASS_LEFT,
-    MAKEUP_REMINDER
+    MAKEUP_REMINDER,
+    ATTENDANCE_MISSING
 }

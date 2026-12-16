@@ -42,6 +42,9 @@ public class ScheduleEntity extends BaseEntity {
     @Column(name = "rule_id")
     private Long ruleId;
 
+    @Column(name = "absence_checked_at")
+    private LocalDateTime absenceCheckedAt;
+
     @Builder
     public ScheduleEntity(Long classId, Long studentId, LocalDateTime startTime, LocalDateTime endTime, Long ruleId) {
         this.classId = classId;
@@ -54,5 +57,7 @@ public class ScheduleEntity extends BaseEntity {
     public void updateTime(LocalDateTime startTime, LocalDateTime endTime) {
         this.startTime = startTime;
         this.endTime = endTime;
+        // 시간이 바뀌면 다시 확인한다
+        this.absenceCheckedAt = null;
     }
 }

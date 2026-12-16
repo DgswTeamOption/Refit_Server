@@ -21,6 +21,9 @@ public interface AbsenceRepository extends JpaRepository<Absence, Long> {
     boolean existsByStudentIdAndClassIdAndAbsenceDateAndStatusNot(
             Long studentId, Long classId, LocalDate absenceDate, AbsenceStatus status);
 
+    boolean existsByStudentIdAndClassIdAndAbsenceDateAndStatus(
+            Long studentId, Long classId, LocalDate absenceDate, AbsenceStatus status);
+
     // 수업별 + 학생별 결석 내역 (취소 건 포함)
     List<Absence> findByClassIdAndStudentIdOrderByAbsenceDateDesc(Long classId, Long studentId);
 
