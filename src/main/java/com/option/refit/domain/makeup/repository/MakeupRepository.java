@@ -145,6 +145,25 @@ public interface MakeupRepository extends JpaRepository<Makeup, Long> {
         long getApplicantCount();
     }
 
+    // 리마인더 대상 보강
+    @Query("SELECT m.id FROM Makeup m WHERE m.approvalStatus = :status AND m.reminderSentAt IS NULL " +
+            "AND m.makeupTime > :now AND m.makeupTime <= :until")
+    List<Long> findReminderTargetIds(
+            @Param("status") MakeupApprovalStatus status,
+            @Param("now") LocalDateTime now,
+            @Param("until") LocalDateTime until
+    );
+
+    // 0이면 이미 보냈거나 승인 상태가 아님 (중복 발송 방지)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE Makeup m SET m.reminderSentAt = :now " +
+            "WHERE m.id = :id AND m.reminderSentAt IS NULL AND m.approvalStatus = :status")
+    int claimReminder(
+            @Param("id") Long id,
+            @Param("status") MakeupApprovalStatus status,
+            @Param("now") LocalDateTime now
+    );
+
     // 수업 삭제 시 해당 수업의 보강 신청을 모두 삭제
     @Modifying
     @Query("DELETE FROM Makeup m WHERE m.classId = :classId")

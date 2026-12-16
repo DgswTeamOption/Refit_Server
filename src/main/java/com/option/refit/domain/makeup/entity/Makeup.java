@@ -44,6 +44,9 @@ public class Makeup extends BaseEntity {
     @Column(name = "approval_status", nullable = false, length = 20)
     private MakeupApprovalStatus approvalStatus;
 
+    @Column(name = "reminder_sent_at")
+    private LocalDateTime reminderSentAt;
+
     @Builder
     public Makeup(Long studentId, Long teacherId, Long classId, Long scheduleId, LocalDateTime makeupTime) {
         this.studentId = studentId;
