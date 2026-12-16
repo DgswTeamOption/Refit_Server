@@ -123,7 +123,7 @@ class NotificationRecipientServiceTest {
                 .studentId(B_USER_ID)
                 .recipientId(recipientId)
                 .message("공지 알림입니다")
-                .notificationType("3")
+                .notificationType("NOTICE_CREATED")
                 .build());
     }
 }
