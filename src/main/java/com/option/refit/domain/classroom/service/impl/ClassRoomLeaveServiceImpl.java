@@ -6,6 +6,7 @@ import com.option.refit.domain.classroom.entity.ClassRoomMemberEntity;
 import com.option.refit.domain.classroom.repository.ClassRoomMemberRepository;
 import com.option.refit.domain.classroom.repository.ClassRoomRepository;
 import com.option.refit.domain.classroom.service.ClassRoomLeaveService;
+import com.option.refit.domain.notification.service.NotificationNotifier;
 import com.option.refit.domain.user.entity.User;
 import com.option.refit.global.error.classError.exception.ClassAccessDeniedException;
 import com.option.refit.global.error.classError.exception.ClassNotFoundException;
@@ -22,6 +23,7 @@ public class ClassRoomLeaveServiceImpl
 
     private final ClassRoomRepository classroomRepository;
     private final ClassRoomMemberRepository memberRepository;
+    private final NotificationNotifier notifier;
 
     @Override
     @Transactional
@@ -48,5 +50,7 @@ public class ClassRoomLeaveServiceImpl
 
         // 수업 나가기 처리
         member.leave();
+
+        notifier.classLeft(classroom, user.getId());
     }
 }
