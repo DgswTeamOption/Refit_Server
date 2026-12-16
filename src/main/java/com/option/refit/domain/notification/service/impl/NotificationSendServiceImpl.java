@@ -22,7 +22,7 @@ public class NotificationSendServiceImpl implements NotificationSendService {
                 .studentId(studentId)
                 .recipientId(recipientId)
                 .message(message)
-                .notificationType(type.getCode())
+                .notificationType(type.name())
                 .build());
     }
 }

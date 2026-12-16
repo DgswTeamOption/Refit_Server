@@ -40,8 +40,8 @@ public class NotificationEntity extends BaseEntity {
     @Column(name = "message", nullable = false, length = 255)
     private String message;
 
-    // NotificationType.code 참고 (0~9)
-    @Column(name = "notification_type", nullable = false, length = 1, columnDefinition = "CHAR(1)")
+    // NotificationType의 이름
+    @Column(name = "notification_type", nullable = false, length = 30)
     private String notificationType;
 
     @Column(name = "is_read", nullable = false)

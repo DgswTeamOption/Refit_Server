@@ -32,7 +32,7 @@ class NotificationReadAllTest {
     private NotificationEntity save(Long recipientId) {
         return notificationRepository.save(NotificationEntity.builder()
                 .teacherId(1L).studentId(2L).recipientId(recipientId)
-                .message("m").notificationType("0").build());
+                .message("m").notificationType("MAKEUP_PROPOSED").build());
     }
 
     @Test
