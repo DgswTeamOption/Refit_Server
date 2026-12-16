@@ -65,6 +65,13 @@ public class NotificationNotifier {
                 approved ? NotificationType.MAKEUP_APPROVED : NotificationType.MAKEUP_REJECTED);
     }
 
+    // 승인된 보강이 곧 시작하면 학생에게
+    public void makeupReminder(Makeup makeup) {
+        sendService.send(makeup.getTeacherId(), makeup.getStudentId(), makeup.getStudentId(),
+                makeup.getMakeupTime().format(TIME_FORMAT) + " 보강이 곧 시작됩니다",
+                NotificationType.MAKEUP_REMINDER);
+    }
+
     // 공지가 올라오면 수업에 참여 중인 학생 모두에게
     public void noticeCreated(ClassRoomEntity classRoom, String title) {
         Long teacherId = teacherId(classRoom);
