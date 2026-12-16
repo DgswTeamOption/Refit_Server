@@ -44,7 +44,6 @@ public class Makeup extends BaseEntity {
     @Column(name = "approval_status", nullable = false, length = 20)
     private MakeupApprovalStatus approvalStatus;
 
-    // 시작 전 리마인더를 보낸 시각. null이면 아직 보내지 않았다
     @Column(name = "reminder_sent_at")
     private LocalDateTime reminderSentAt;
 

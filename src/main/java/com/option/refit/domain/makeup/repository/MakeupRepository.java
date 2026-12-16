@@ -145,7 +145,7 @@ public interface MakeupRepository extends JpaRepository<Makeup, Long> {
         long getApplicantCount();
     }
 
-    // 리마인더 대상: 시작 시각이 (now, until]이고 아직 보내지 않은 보강
+    // 리마인더 대상 보강
     @Query("SELECT m.id FROM Makeup m WHERE m.approvalStatus = :status AND m.reminderSentAt IS NULL " +
             "AND m.makeupTime > :now AND m.makeupTime <= :until")
     List<Long> findReminderTargetIds(
@@ -154,7 +154,7 @@ public interface MakeupRepository extends JpaRepository<Makeup, Long> {
             @Param("until") LocalDateTime until
     );
 
-    // 리마인더 발송 선점. 이미 보냈거나 승인 상태가 아니면 0을 반환해 중복 발송을 막는다
+    // 0이면 이미 보냈거나 승인 상태가 아님 (중복 발송 방지)
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE Makeup m SET m.reminderSentAt = :now " +
             "WHERE m.id = :id AND m.reminderSentAt IS NULL AND m.approvalStatus = :status")
