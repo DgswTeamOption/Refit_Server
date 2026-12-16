@@ -7,6 +7,7 @@ import com.option.refit.domain.classroom.repository.ClassRoomMemberRepository;
 import com.option.refit.domain.classroom.repository.ClassRoomRepository;
 import com.option.refit.domain.makeup.entity.Makeup;
 import com.option.refit.domain.notification.entity.NotificationType;
+import com.option.refit.domain.schedule.entity.ScheduleEntity;
 import com.option.refit.domain.user.repository.UserRepository;
 import com.option.refit.global.error.classError.exception.ClassNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -70,6 +71,15 @@ public class NotificationNotifier {
         sendService.send(makeup.getTeacherId(), makeup.getStudentId(), makeup.getStudentId(),
                 makeup.getMakeupTime().format(TIME_FORMAT) + " 보강이 곧 시작됩니다",
                 NotificationType.MAKEUP_REMINDER);
+    }
+
+    // 출석하지 않은 학생이 있으면 담당 선생님에게
+    public void attendanceMissing(ScheduleEntity schedule) {
+        ClassRoomEntity classRoom = findClass(schedule.getClassId());
+        sendService.send(teacherId(classRoom), schedule.getStudentId(), teacherId(classRoom),
+                studentName(schedule.getStudentId()) + " 학생이 " + schedule.getStartTime().format(TIME_FORMAT)
+                        + " " + classRoom.getName() + " 수업에 출석하지 않았습니다",
+                NotificationType.ATTENDANCE_MISSING);
     }
 
     // 공지가 올라오면 수업에 참여 중인 학생 모두에게
