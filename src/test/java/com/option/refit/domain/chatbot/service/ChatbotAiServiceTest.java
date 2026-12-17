@@ -11,6 +11,8 @@ import com.option.refit.domain.chatbot.dto.response.ChatbotQueryResponse;
 import com.option.refit.domain.chatbot.dto.response.ChatbotQueryType;
 import com.option.refit.domain.chatbot.service.impl.ChatbotAiServiceImpl;
 import com.option.refit.domain.user.entity.Role;
+import com.option.refit.domain.user.entity.User;
+import com.option.refit.domain.user.repository.UserRepository;
 import com.option.refit.global.error.securityError.exception.RoleAccessDeniedException;
 import com.option.refit.global.jwt.JwtPrincipal;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +23,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,6 +45,7 @@ class ChatbotAiServiceTest {
     @Mock GeminiApiClient geminiApiClient;
     @Mock ChatbotToolRegistry toolRegistry;
     @Mock ChatbotQueryService queryService;
+    @Mock UserRepository userRepository;
 
     private ChatbotAiServiceImpl service;
 
@@ -49,7 +53,7 @@ class ChatbotAiServiceTest {
     void setUp() {
         GeminiProperties properties = new GeminiProperties("key", "http://x", "test-model", 1024, 2, 5);
         service = new ChatbotAiServiceImpl(geminiApiClient, properties, new GeminiSystemPrompt(),
-                toolRegistry, queryService, new ChatbotTeacherValidator());
+                toolRegistry, queryService, new ChatbotTeacherValidator(), userRepository);
     }
 
     private Map<String, Object> textResponse(String text) {
@@ -114,6 +118,49 @@ class ChatbotAiServiceTest {
         assertThat(toolResultMessage.get("role")).isEqualTo("user");
         assertThat(functionResponse).containsEntry("name", "get_monthly_status");
         assertThat((Map<String, Object>) functionResponse.get("response")).containsEntry("error", "해당 데이터가 없습니다");
+    }
+
+    @Test
+    void putsLoggedInUsersNameAndRoleIntoSystemPrompt() {
+        User user = User.builder().emailId("teacher@example.com").name("홍길동").role(Role.TEACHER).build();
+        when(userRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(user));
+        when(geminiApiClient.isAvailable()).thenReturn(true);
+        when(toolRegistry.definitions()).thenReturn(List.of());
+        when(geminiApiClient.generateContent(any(), any(), any())).thenReturn(textResponse("네"));
+
+        service.chat(teacher, request);
+
+        ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
+        verify(geminiApiClient).generateContent(system.capture(), any(), any());
+        assertThat(system.getValue())
+                .startsWith("지금 질문하는 사람은 홍길동 선생님입니다. 호칭은 '홍길동 선생님'처럼 불러주세요.")
+                .contains("당신은 학원 보강 관리 서비스")
+                .doesNotContain("teacher@example.com");
+    }
+
+    @Test
+    void worksWithoutNameWhenUserIsNotFound() {
+        when(userRepository.findByIdAndDeletedAtIsNull(1L)).thenReturn(Optional.empty());
+        when(geminiApiClient.isAvailable()).thenReturn(true);
+        when(toolRegistry.definitions()).thenReturn(List.of());
+        when(geminiApiClient.generateContent(any(), any(), any())).thenReturn(textResponse("네"));
+
+        ChatbotQueryResponse response = service.chat(teacher, request);
+
+        ArgumentCaptor<String> system = ArgumentCaptor.forClass(String.class);
+        verify(geminiApiClient).generateContent(system.capture(), any(), any());
+        assertThat(system.getValue()).doesNotContain("지금 질문하는 사람은").startsWith("당신은");
+        assertThat(response.type()).isEqualTo(ChatbotQueryType.AI_CHAT);
+    }
+
+    @Test
+    void worksWithoutNameWhenUserLookupFails() {
+        when(userRepository.findByIdAndDeletedAtIsNull(1L)).thenThrow(new IllegalStateException("db down"));
+        when(geminiApiClient.isAvailable()).thenReturn(true);
+        when(toolRegistry.definitions()).thenReturn(List.of());
+        when(geminiApiClient.generateContent(any(), any(), any())).thenReturn(textResponse("네"));
+
+        assertThat(service.chat(teacher, request).type()).isEqualTo(ChatbotQueryType.AI_CHAT);
     }
 
     @Test
