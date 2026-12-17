@@ -67,11 +67,11 @@ DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-Refit AI 챗봇(`POST /api/chatbot/chat`)은 Claude API를 사용합니다. 키를 `.env`에 추가해주세요.
+Refit AI 챗봇(`POST /api/chatbot/chat`)은 Gemini API를 사용합니다. 키를 `.env`에 추가해주세요.
 키가 없거나 호출에 실패하면 기존 규칙 기반 챗봇(`POST /api/chatbot/query`)으로 대신 응답합니다.
 
 ```
-CLAUDE_API_KEY=
+GEMINI_API_KEY=
 ```
 
 ### 2. Redis 설치 및 실행
