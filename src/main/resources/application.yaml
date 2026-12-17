@@ -85,8 +85,8 @@ nfc:
 # 시작 후 late-after-minutes까지는 출석(PRESENT), 그 이후에는 지각(LATE). 보강도 보강 시작 시각 기준.
 attendance:
   nfc:
-    early-minutes: ${ATTENDANCE_NFC_EARLY_MINUTES:30}
-    after-start-minutes: ${ATTENDANCE_NFC_AFTER_START_MINUTES:30}
+    early-minutes: ${ATTENDANCE_NFC_EARLY_MINUTES:60}
+    after-start-minutes: ${ATTENDANCE_NFC_AFTER_START_MINUTES:60}
     late-after-minutes: ${ATTENDANCE_NFC_LATE_AFTER_MINUTES:10}
 
 # Refit AI 챗봇 Gemini API. api-key가 없으면 규칙 기반 챗봇(/api/chatbot/query)으로 폴백

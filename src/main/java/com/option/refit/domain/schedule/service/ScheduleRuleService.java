@@ -10,7 +10,6 @@ import com.option.refit.domain.schedule.repository.ScheduleRuleRepository;
 import com.option.refit.domain.schedule.rule.ScheduleRuleGenerator;
 import com.option.refit.domain.user.entity.Role;
 import com.option.refit.global.error.scheduleError.exception.InvalidDateFormatException;
-import com.option.refit.global.error.scheduleError.exception.ScheduleOverlapException;
 import com.option.refit.global.error.scheduleError.exception.ScheduleRuleNotFoundException;
 import com.option.refit.global.error.scheduleError.exception.StudentNotInClassException;
 import com.option.refit.global.jwt.JwtPrincipal;
@@ -18,7 +17,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
@@ -39,7 +37,7 @@ public class ScheduleRuleService {
         if (!accessValidator.isActiveMember(classId, request.getStudentId())) {
             throw new StudentNotInClassException();
         }
-        validate(classId, request.getDayOfWeek(), request.getStartTime(), request.getEndTime(), null);
+        validate(request.getStartTime(), request.getEndTime());
 
         ScheduleRuleEntity rule = ruleRepository.save(ScheduleRuleEntity.builder()
                 .classId(classId)
@@ -57,7 +55,7 @@ public class ScheduleRuleService {
     public void update(JwtPrincipal principal, Long classId, Long ruleId, ScheduleRuleUpdateRequest request) {
         accessValidator.requireTeacher(classId, principal.userId());
         ScheduleRuleEntity rule = getRule(classId, ruleId);
-        validate(classId, request.getDayOfWeek(), request.getStartTime(), request.getEndTime(), ruleId);
+        validate(request.getStartTime(), request.getEndTime());
 
         rule.update(request.getDayOfWeek(), request.getStartTime(), request.getEndTime());
         generator.deleteFuture(ruleId); // 앞으로의 회차를 새 요일/시간으로 다시 만든다
@@ -95,16 +93,10 @@ public class ScheduleRuleService {
                 .orElseThrow(ScheduleRuleNotFoundException::new);
     }
 
-    // 종료는 시작보다 늦어야 하고(자정을 넘기는 수업 불가), 수업 전체에서 같은 요일 시간이 겹치면 안 된다.
-    private void validate(Long classId, DayOfWeek day, LocalTime start, LocalTime end, Long excludeRuleId) {
+    // 종료는 시작보다 늦어야 한다. 시간이 겹치는 반복 일정도 허용한다.
+    private void validate(LocalTime start, LocalTime end) {
         if (!end.isAfter(start)) {
             throw new InvalidDateFormatException();
-        }
-        boolean overlap = ruleRepository.findByClassIdAndDayOfWeek(classId, day).stream()
-                .filter(rule -> !rule.getId().equals(excludeRuleId))
-                .anyMatch(rule -> rule.getStartTime().isBefore(end) && start.isBefore(rule.getEndTime()));
-        if (overlap) {
-            throw new ScheduleOverlapException();
         }
     }
 }

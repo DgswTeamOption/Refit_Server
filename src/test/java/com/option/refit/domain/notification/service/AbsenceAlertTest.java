@@ -62,7 +62,7 @@ class AbsenceAlertTest {
 
     @Test
     void 무단결석_알림은_담당_선생님이_받는다() {
-        saveSchedule(LocalDateTime.now().minusMinutes(40));
+        saveSchedule(LocalDateTime.now().minusMinutes(70));
 
         scheduler.sendAlerts();
 
@@ -73,7 +73,7 @@ class AbsenceAlertTest {
 
     @Test
     void 무단결석_알림의_타입은_ATTENDANCE_MISSING이다() {
-        saveSchedule(LocalDateTime.now().minusMinutes(40));
+        saveSchedule(LocalDateTime.now().minusMinutes(70));
 
         scheduler.sendAlerts();
 
@@ -84,7 +84,7 @@ class AbsenceAlertTest {
 
     @Test
     void 같은_회차에는_한_번만_보낸다() {
-        saveSchedule(LocalDateTime.now().minusMinutes(40));
+        saveSchedule(LocalDateTime.now().minusMinutes(70));
 
         scheduler.sendAlerts();
         scheduler.sendAlerts();
@@ -94,7 +94,7 @@ class AbsenceAlertTest {
 
     @Test
     void 출석_가능_시간이_남았거나_오래_지난_회차에는_보내지_않는다() {
-        saveSchedule(LocalDateTime.now().minusMinutes(20));
+        saveSchedule(LocalDateTime.now().minusMinutes(40));
         saveSchedule(LocalDateTime.now().minusHours(3));
 
         scheduler.sendAlerts();
@@ -104,7 +104,7 @@ class AbsenceAlertTest {
 
     @Test
     void 출석_기록이_있으면_보내지_않는다() {
-        ScheduleEntity schedule = saveSchedule(LocalDateTime.now().minusMinutes(40));
+        ScheduleEntity schedule = saveSchedule(LocalDateTime.now().minusMinutes(70));
         entityManager.persist(Attendance.builder()
                 .classId(classRoom.getId())
                 .scheduleId(schedule.getId())
@@ -121,7 +121,7 @@ class AbsenceAlertTest {
 
     @Test
     void 승인된_결석이_있으면_보내지_않는다() {
-        ScheduleEntity schedule = saveSchedule(LocalDateTime.now().minusMinutes(40));
+        ScheduleEntity schedule = saveSchedule(LocalDateTime.now().minusMinutes(70));
         Absence absence = Absence.builder()
                 .studentId(student.getId())
                 .classId(classRoom.getId())

@@ -21,7 +21,7 @@ public class AbsenceAlertScheduler {
     private final ScheduleRepository scheduleRepository;
     private final AbsenceAlertSender sender;
 
-    @Value("${attendance.nfc.after-start-minutes:30}")
+    @Value("${attendance.nfc.after-start-minutes:60}")
     private long afterStartMinutes;
 
     @Scheduled(cron = "0 * * * * *")

@@ -32,7 +32,7 @@ public class ScheduleRuleController {
         return ApiResponse.ok(scheduleRuleService.list(principal, classId));
     }
 
-    // 반복 일정 등록 (담당 선생님). 같은 요일에 시간이 겹치면 409
+    // 반복 일정 등록 (담당 선생님). 시간이 겹치는 일정도 등록 가능
     @PostMapping("/{classId}")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<Long> createRule(
