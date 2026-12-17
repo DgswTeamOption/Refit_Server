@@ -44,6 +44,14 @@ public class AttendanceController {
                 attendanceMarkService.markAttendance(principal, classId, scheduleId, request.getStatus()));
     }
 
+    @Operation(summary = "출석 취소", description = "담당 선생님 또는 해당 회차의 학생이 출석·지각 기록을 미체크로 되돌립니다. 결석 기록은 취소하지 않습니다.")
+    @DeleteMapping("/{classId}/{scheduleId}")
+    public ApiResponse<Void> cancelAttendance(@AuthenticationPrincipal JwtPrincipal principal,
+            @PathVariable Long classId, @PathVariable Long scheduleId) {
+        attendanceMarkService.cancelAttendance(principal, classId, scheduleId);
+        return ApiResponse.ok();
+    }
+
     // 내 월별 출석 내역 (학생)
     // 200 성공 / 400 잘못된 year·month / 403 학생 아님·수업 미참여 / 404 없는 수업
     @Operation(summary = "내 월별 출석 내역",
