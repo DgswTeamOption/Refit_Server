@@ -1,5 +1,6 @@
 package com.option.refit.domain.attendance.service.impl;
 
+import com.option.refit.domain.absence.service.TeacherAbsenceRecorder;
 import com.option.refit.domain.attendance.dto.AttendanceResponse;
 import com.option.refit.domain.attendance.entity.Attendance;
 import com.option.refit.domain.attendance.entity.AttendanceMethod;
@@ -26,6 +27,7 @@ public class AttendanceMarkServiceImpl implements AttendanceMarkService {
     private final ScheduleRepository scheduleRepository;
     private final ClassRoomAccessValidator accessValidator;
     private final MakeupScheduleManager makeupScheduleManager;
+    private final TeacherAbsenceRecorder absenceRecorder;
 
     @Override
     @Transactional
@@ -53,9 +55,13 @@ public class AttendanceMarkServiceImpl implements AttendanceMarkService {
                         .method(AttendanceMethod.MANUAL)
                         .build()));
 
-        // 원래 회차에 출석(지각 포함) 처리했으면 남아 있는 보강은 취소
-        if (status != AttendanceStatus.ABSENT) {
+        // 결석정보·챗봇 집계는 결석 기록(absences) 기준이라 출석 처리와 함께 맞춘다
+        if (status == AttendanceStatus.ABSENT) {
+            absenceRecorder.markAbsent(attendance.getStudentId(), classId, attendance.getAttendanceDate());
+        } else {
+            // 원래 회차에 출석(지각 포함) 처리했으면 남아 있는 보강과 승인된 결석은 취소
             makeupScheduleManager.cancelUpcoming(scheduleId, LocalDateTime.now());
+            absenceRecorder.cancelApproved(attendance.getStudentId(), classId, attendance.getAttendanceDate());
         }
 
         return new AttendanceResponse(attendance);
