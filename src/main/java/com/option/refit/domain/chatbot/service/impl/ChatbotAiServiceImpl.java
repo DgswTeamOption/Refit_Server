@@ -12,6 +12,7 @@ import com.option.refit.domain.chatbot.dto.response.ChatbotQueryType;
 import com.option.refit.domain.chatbot.service.ChatbotAiService;
 import com.option.refit.domain.chatbot.service.ChatbotQueryService;
 import com.option.refit.domain.chatbot.service.ChatbotTeacherValidator;
+import com.option.refit.domain.user.repository.UserRepository;
 import com.option.refit.global.jwt.JwtPrincipal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +35,7 @@ public class ChatbotAiServiceImpl implements ChatbotAiService {
     private final ChatbotToolRegistry toolRegistry;
     private final ChatbotQueryService queryService;
     private final ChatbotTeacherValidator teacherValidator;
+    private final UserRepository userRepository;
 
     @Override
     public ChatbotQueryResponse chat(JwtPrincipal principal, ChatbotQueryRequest request) {
@@ -58,7 +60,7 @@ public class ChatbotAiServiceImpl implements ChatbotAiService {
     // 대화를 Gemini에 보내고, functionCall이 오면 실행 결과를 돌려주며 최종 텍스트 답변이 나올 때까지 반복한다
     @SuppressWarnings("unchecked")
     private String ask(JwtPrincipal principal, String message) {
-        String system = systemPrompt.render();
+        String system = renderSystemPrompt(principal);
         List<Map<String, Object>> declarations = toolRegistry.definitions();
         List<Map<String, Object>> contents = new ArrayList<>();
         contents.add(Map.of("role", "user", "parts", List.of(Map.of("text", message))));
@@ -81,6 +83,18 @@ public class ChatbotAiServiceImpl implements ChatbotAiService {
             contents.add(Map.of("role", "user", "parts", runTools(principal, calls)));
         }
         throw new GeminiApiException("tool 호출이 최대 " + properties.maxToolRounds() + "회를 넘었습니다");
+    }
+
+    // 로그인한 사용자의 이름·역할만 프롬프트에 넣는다. 못 찾거나 조회에 실패하면 이름 없이 기존처럼 동작한다
+    private String renderSystemPrompt(JwtPrincipal principal) {
+        try {
+            return userRepository.findByIdAndDeletedAtIsNull(principal.userId())
+                    .map(user -> systemPrompt.render(user.getName(), user.getRole()))
+                    .orElseGet(systemPrompt::render);
+        } catch (RuntimeException e) {
+            log.warn("사용자 정보를 조회하지 못해 이름 없이 진행합니다: userId={}", principal.userId());
+            return systemPrompt.render();
+        }
     }
 
     // 안전 필터 등으로 candidates가 비면 예외 -> 폴백
