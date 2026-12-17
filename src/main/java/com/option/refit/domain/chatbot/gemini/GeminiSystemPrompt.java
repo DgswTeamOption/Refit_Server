@@ -1,4 +1,4 @@
-package com.option.refit.domain.chatbot.claude;
+package com.option.refit.domain.chatbot.gemini;
 
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
@@ -12,7 +12,7 @@ import java.time.ZoneId;
 
 // Refit AI 시스템 프롬프트. {{오늘_날짜}}는 호출 시점의 Asia/Seoul 날짜로 치환한다
 @Component
-public class ClaudeSystemPrompt {
+public class GeminiSystemPrompt {
 
     static final String DATE_PLACEHOLDER = "{{오늘_날짜}}";
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
@@ -20,11 +20,11 @@ public class ClaudeSystemPrompt {
     private final String template;
     private final Clock clock;
 
-    public ClaudeSystemPrompt() {
+    public GeminiSystemPrompt() {
         this(Clock.system(SEOUL));
     }
 
-    ClaudeSystemPrompt(Clock clock) {
+    GeminiSystemPrompt(Clock clock) {
         this.template = load();
         this.clock = clock;
     }

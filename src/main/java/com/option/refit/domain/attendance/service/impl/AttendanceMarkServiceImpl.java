@@ -11,6 +11,10 @@ import com.option.refit.domain.classroom.service.ClassRoomAccessValidator;
 import com.option.refit.domain.makeup.service.MakeupScheduleManager;
 import com.option.refit.domain.schedule.entity.ScheduleEntity;
 import com.option.refit.domain.schedule.repository.ScheduleRepository;
+import com.option.refit.domain.user.entity.Role;
+import com.option.refit.global.error.attendanceError.exception.AbsenceAlreadyRecordedException;
+import com.option.refit.global.error.classError.exception.ClassAccessDeniedException;
+import com.option.refit.global.error.securityError.exception.RoleAccessDeniedException;
 import com.option.refit.global.error.scheduleError.exception.ScheduleNotFoundException;
 import com.option.refit.global.jwt.JwtPrincipal;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +33,29 @@ public class AttendanceMarkServiceImpl implements AttendanceMarkService {
     private final ClassRoomAccessValidator accessValidator;
     private final MakeupScheduleManager makeupScheduleManager;
     private final TeacherAbsenceRecorder absenceRecorder;
+
+    @Override
+    @Transactional
+    public void cancelAttendance(JwtPrincipal principal, Long classId, Long scheduleId) {
+        if (principal.role() == Role.TEACHER) {
+            accessValidator.requireTeacher(classId, principal.userId());
+        } else if (principal.role() == Role.STUDENT) {
+            accessValidator.requireMember(classId, principal.userId());
+        } else {
+            throw new RoleAccessDeniedException();
+        }
+        ScheduleEntity schedule = scheduleRepository.findByIdAndClassId(scheduleId, classId)
+                .orElseThrow(ScheduleNotFoundException::new);
+        if (principal.role() == Role.STUDENT && !schedule.getStudentId().equals(principal.userId())) {
+            throw new ClassAccessDeniedException();
+        }
+        int deleted = attendanceRepository.deleteAttendanceByScheduleAndStatus(classId, scheduleId,
+                List.of(AttendanceStatus.PRESENT, AttendanceStatus.LATE));
+        if (deleted == 0 && attendanceRepository.findByScheduleId(scheduleId)
+                .filter(item -> item.getStatus() == AttendanceStatus.ABSENT).isPresent()) {
+            throw new AbsenceAlreadyRecordedException();
+        }
+    }
 
     @Override
     @Transactional

@@ -21,6 +21,12 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
     // 일정(회차)의 학생별 출석 기록 - (schedule_id, student_id) 유니크 제약과 같은 기준
     Optional<Attendance> findByScheduleIdAndStudentId(Long scheduleId, Long studentId);
 
+    @Modifying
+    @Query("DELETE FROM Attendance a WHERE a.classId = :classId AND a.scheduleId = :scheduleId " +
+            "AND a.status IN :statuses")
+    int deleteAttendanceByScheduleAndStatus(@Param("classId") Long classId,
+            @Param("scheduleId") Long scheduleId, @Param("statuses") Collection<AttendanceStatus> statuses);
+
     // 여러 일정의 출석 기록을 한 번에 조회
     List<Attendance> findByScheduleIdIn(Collection<Long> scheduleIds);
 

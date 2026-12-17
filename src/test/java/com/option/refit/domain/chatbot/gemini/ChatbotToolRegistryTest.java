@@ -1,4 +1,4 @@
-package com.option.refit.domain.chatbot.claude;
+package com.option.refit.domain.chatbot.gemini;
 
 import com.option.refit.domain.chatbot.dto.response.ChatbotMonthlyStatusResponse;
 import com.option.refit.domain.chatbot.dto.response.ChatbotStudentResponse;
@@ -45,6 +45,17 @@ class ChatbotToolRegistryTest {
 
         assertThat(names).containsExactly("search_students", "get_monthly_status",
                 "get_unproposed_students", "recommend_makeup_time");
+    }
+
+    @Test
+    void functionsWithoutParametersOmitParametersField() {
+        Map<String, Object> monthly = registry().definitions().stream()
+                .filter(t -> "get_monthly_status".equals(t.get("name"))).findFirst().orElseThrow();
+        Map<String, Object> search = registry().definitions().stream()
+                .filter(t -> "search_students".equals(t.get("name"))).findFirst().orElseThrow();
+
+        assertThat(monthly).doesNotContainKey("parameters");
+        assertThat(search).containsKey("parameters");
     }
 
     @Test

@@ -1,4 +1,4 @@
-package com.option.refit.domain.chatbot.claude;
+package com.option.refit.domain.chatbot.gemini;
 
 import com.option.refit.domain.chatbot.dto.response.ChatbotRecommendedTimeResponse;
 import com.option.refit.domain.chatbot.service.ChatbotMonthlyStatusService;
@@ -13,10 +13,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-// 기존 Chatbot 서비스 4개를 Claude tool로 등록하고 실행한다.
+// 기존 Chatbot 서비스 4개를 Gemini 함수(tool)로 등록하고 실행한다.
 // 조회 대상 선생님은 모델 입력이 아니라 로그인한 principal로만 정해진다 (모델이 다른 선생님을 지정할 수 없다)
 @Slf4j
 @Component
@@ -36,12 +37,12 @@ public class ChatbotToolRegistry {
     private final ChatbotRecommendTimeService recommendTimeService;
     private final JsonMapper jsonMapper;
 
-    // Messages API의 tools 필드에 그대로 넣는 정의
+    // Gemini functionDeclarations에 그대로 넣는 정의
     public List<Map<String, Object>> definitions() {
         return List.of(
                 tool(SEARCH_STUDENTS,
                         "선생님 본인 수업의 학생 중 이름에 검색어가 포함된 학생의 결석·보강 현황을 조회합니다.",
-                        Map.of("name", Map.of("type", "string", "description", "학생 이름 또는 이름 일부")),
+                        Map.of("name", Map.of("type", "STRING", "description", "학생 이름 또는 이름 일부")),
                         List.of("name")),
                 tool(GET_MONTHLY_STATUS,
                         "이번 달 선생님 본인 수업의 결석(승인) 건수와 보강 건수(승인/대기)를 집계합니다.",
@@ -51,7 +52,7 @@ public class ChatbotToolRegistry {
                         Map.of(), List.of()),
                 tool(RECOMMEND_MAKEUP_TIME,
                         "학생들의 신청이 많은 보강 시간대를 최대 3개 추천합니다. class_id를 생략하면 본인의 전체 수업이 대상입니다.",
-                        Map.of("class_id", Map.of("type", "integer", "description", "수업 ID (선택)")),
+                        Map.of("class_id", Map.of("type", "INTEGER", "description", "수업 ID (선택)")),
                         List.of())
         );
     }
@@ -90,12 +91,21 @@ public class ChatbotToolRegistry {
         return value == null ? null : value.toString();
     }
 
+    // 매개변수가 없는 함수는 parameters를 생략한다 (빈 properties는 Gemini가 거절한다)
     private Map<String, Object> tool(String name, String description, Map<String, Object> properties,
                                      List<String> required) {
-        return Map.of(
-                "name", name,
-                "description", description,
-                "input_schema", Map.of("type", "object", "properties", properties, "required", required)
-        );
+        Map<String, Object> declaration = new HashMap<>();
+        declaration.put("name", name);
+        declaration.put("description", description);
+        if (!properties.isEmpty()) {
+            Map<String, Object> parameters = new HashMap<>();
+            parameters.put("type", "OBJECT");
+            parameters.put("properties", properties);
+            if (!required.isEmpty()) {
+                parameters.put("required", required);
+            }
+            declaration.put("parameters", parameters);
+        }
+        return declaration;
     }
 }

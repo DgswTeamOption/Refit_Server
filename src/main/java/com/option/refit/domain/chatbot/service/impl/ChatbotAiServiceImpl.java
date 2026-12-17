@@ -1,11 +1,11 @@
 package com.option.refit.domain.chatbot.service.impl;
 
-import com.option.refit.domain.chatbot.claude.ChatbotToolRegistry;
-import com.option.refit.domain.chatbot.claude.ChatbotToolResult;
-import com.option.refit.domain.chatbot.claude.ClaudeApiClient;
-import com.option.refit.domain.chatbot.claude.ClaudeApiException;
-import com.option.refit.domain.chatbot.claude.ClaudeProperties;
-import com.option.refit.domain.chatbot.claude.ClaudeSystemPrompt;
+import com.option.refit.domain.chatbot.gemini.ChatbotToolRegistry;
+import com.option.refit.domain.chatbot.gemini.ChatbotToolResult;
+import com.option.refit.domain.chatbot.gemini.GeminiApiClient;
+import com.option.refit.domain.chatbot.gemini.GeminiApiException;
+import com.option.refit.domain.chatbot.gemini.GeminiProperties;
+import com.option.refit.domain.chatbot.gemini.GeminiSystemPrompt;
 import com.option.refit.domain.chatbot.dto.request.ChatbotQueryRequest;
 import com.option.refit.domain.chatbot.dto.response.ChatbotQueryResponse;
 import com.option.refit.domain.chatbot.dto.response.ChatbotQueryType;
@@ -18,18 +18,19 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-// 트랜잭션을 걸지 않는다: Claude 응답을 기다리는 동안 DB 커넥션을 쥐지 않고, 각 tool 서비스가 자기 트랜잭션을 가진다
+// 트랜잭션을 걸지 않는다: Gemini 응답을 기다리는 동안 DB 커넥션을 쥐지 않고, 각 tool 서비스가 자기 트랜잭션을 가진다
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ChatbotAiServiceImpl implements ChatbotAiService {
 
-    private final ClaudeApiClient claudeApiClient;
-    private final ClaudeProperties properties;
-    private final ClaudeSystemPrompt systemPrompt;
+    private final GeminiApiClient geminiApiClient;
+    private final GeminiProperties properties;
+    private final GeminiSystemPrompt systemPrompt;
     private final ChatbotToolRegistry toolRegistry;
     private final ChatbotQueryService queryService;
     private final ChatbotTeacherValidator teacherValidator;
@@ -38,7 +39,7 @@ public class ChatbotAiServiceImpl implements ChatbotAiService {
     public ChatbotQueryResponse chat(JwtPrincipal principal, ChatbotQueryRequest request) {
         teacherValidator.requireTeacher(principal);
 
-        if (!claudeApiClient.isAvailable()) {
+        if (!geminiApiClient.isAvailable()) {
             return queryService.query(principal, request);
         }
 
@@ -47,62 +48,78 @@ public class ChatbotAiServiceImpl implements ChatbotAiService {
             if (answer != null && !answer.isBlank()) {
                 return new ChatbotQueryResponse(ChatbotQueryType.AI_CHAT, answer, null);
             }
-            log.warn("Claude 응답에 텍스트가 없어 규칙 기반으로 폴백합니다");
-        } catch (ClaudeApiException | ClassCastException | NullPointerException e) {
-            log.warn("Claude 호출 실패로 규칙 기반으로 폴백합니다: {}", e.getMessage());
+            log.warn("Gemini 응답에 텍스트가 없어 규칙 기반으로 폴백합니다");
+        } catch (GeminiApiException | ClassCastException | NullPointerException e) {
+            log.warn("Gemini 호출 실패로 규칙 기반으로 폴백합니다: {}", e.getMessage());
         }
         return queryService.query(principal, request);
     }
 
-    // 대화를 Claude에 보내고, tool_use가 오면 실행 결과를 돌려주며 최종 텍스트 답변이 나올 때까지 반복한다
+    // 대화를 Gemini에 보내고, functionCall이 오면 실행 결과를 돌려주며 최종 텍스트 답변이 나올 때까지 반복한다
     @SuppressWarnings("unchecked")
     private String ask(JwtPrincipal principal, String message) {
         String system = systemPrompt.render();
-        List<Map<String, Object>> tools = toolRegistry.definitions();
-        List<Map<String, Object>> messages = new ArrayList<>();
-        messages.add(Map.of("role", "user", "content", message));
+        List<Map<String, Object>> declarations = toolRegistry.definitions();
+        List<Map<String, Object>> contents = new ArrayList<>();
+        contents.add(Map.of("role", "user", "parts", List.of(Map.of("text", message))));
 
         for (int round = 0; round <= properties.maxToolRounds(); round++) {
-            Map<String, Object> response = claudeApiClient.createMessage(system, messages, tools);
-            List<Map<String, Object>> content = (List<Map<String, Object>>) response.get("content");
-            if (content == null) {
-                throw new ClaudeApiException("Claude 응답에 content가 없습니다");
+            Map<String, Object> response = geminiApiClient.generateContent(system, contents, declarations);
+            Map<String, Object> content = firstCandidateContent(response);
+            List<Map<String, Object>> parts = (List<Map<String, Object>>) content.get("parts");
+            if (parts == null) {
+                throw new GeminiApiException("Gemini 응답에 parts가 없습니다");
             }
 
-            if (!"tool_use".equals(response.get("stop_reason"))) {
-                return joinText(content);
+            List<Map<String, Object>> calls = parts.stream().filter(p -> p.get("functionCall") != null).toList();
+            if (calls.isEmpty()) {
+                return joinText(parts);
             }
 
-            messages.add(Map.of("role", "assistant", "content", content));
-            messages.add(Map.of("role", "user", "content", runTools(principal, content)));
+            // 모델이 보낸 content를 그대로 되돌려 보내야 한다 (thought signature 등이 parts에 들어 있다)
+            contents.add(Map.of("role", "model", "parts", parts));
+            contents.add(Map.of("role", "user", "parts", runTools(principal, calls)));
         }
-        throw new ClaudeApiException("tool 호출이 최대 " + properties.maxToolRounds() + "회를 넘었습니다");
+        throw new GeminiApiException("tool 호출이 최대 " + properties.maxToolRounds() + "회를 넘었습니다");
+    }
+
+    // 안전 필터 등으로 candidates가 비면 예외 -> 폴백
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> firstCandidateContent(Map<String, Object> response) {
+        List<Map<String, Object>> candidates = (List<Map<String, Object>>) response.get("candidates");
+        if (candidates == null || candidates.isEmpty() || candidates.get(0).get("content") == null) {
+            throw new GeminiApiException("Gemini 응답에 candidates가 없습니다");
+        }
+        return (Map<String, Object>) candidates.get(0).get("content");
     }
 
     @SuppressWarnings("unchecked")
-    private List<Map<String, Object>> runTools(JwtPrincipal principal, List<Map<String, Object>> content) {
+    private List<Map<String, Object>> runTools(JwtPrincipal principal, List<Map<String, Object>> calls) {
         List<Map<String, Object>> results = new ArrayList<>();
-        for (Map<String, Object> block : content) {
-            if (!"tool_use".equals(block.get("type"))) {
-                continue;
+        for (Map<String, Object> call : calls) {
+            Map<String, Object> functionCall = (Map<String, Object>) call.get("functionCall");
+            String name = (String) functionCall.get("name");
+            Map<String, Object> args = functionCall.get("args") instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
+
+            ChatbotToolResult result = toolRegistry.execute(principal, name, args);
+
+            Map<String, Object> functionResponse = new HashMap<>();
+            functionResponse.put("name", name);
+            functionResponse.put("response", Map.of(result.isError() ? "error" : "result", result.content()));
+            if (functionCall.get("id") != null) {
+                functionResponse.put("id", functionCall.get("id"));
             }
-            Map<String, Object> input = block.get("input") instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
-            ChatbotToolResult result = toolRegistry.execute(principal, (String) block.get("name"), input);
-            results.add(Map.of(
-                    "type", "tool_result",
-                    "tool_use_id", block.get("id"),
-                    "content", result.content(),
-                    "is_error", result.isError()
-            ));
+            results.add(Map.of("functionResponse", functionResponse));
         }
         return results;
     }
 
-    private String joinText(List<Map<String, Object>> content) {
+    private String joinText(List<Map<String, Object>> parts) {
         StringBuilder text = new StringBuilder();
-        for (Map<String, Object> block : content) {
-            if ("text".equals(block.get("type")) && block.get("text") != null) {
-                text.append(block.get("text"));
+        for (Map<String, Object> part : parts) {
+            // thought(생각 요약) 파트는 답변에 섞지 않는다
+            if (part.get("text") != null && !Boolean.TRUE.equals(part.get("thought"))) {
+                text.append(part.get("text"));
             }
         }
         return text.toString().strip();

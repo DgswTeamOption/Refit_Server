@@ -85,8 +85,8 @@ public class ChatbotController {
         return ApiResponse.ok(queryService.query(principal, request));
     }
 
-    @Operation(summary = "AI 질문 (Claude)",
-            description = "Claude가 본인 수업 데이터를 tool로 조회해 한국어로 답합니다. type은 AI_CHAT이고 message에 답변이 담깁니다. Claude 키가 없거나 호출이 실패하면 /query와 같은 규칙 기반 응답으로 대신합니다. 학생 토큰이면 403입니다.")
+    @Operation(summary = "AI 질문 (Gemini)",
+            description = "Gemini가 본인 수업 데이터를 tool로 조회해 한국어로 답합니다. type은 AI_CHAT이고 message에 답변이 담깁니다. Gemini 키가 없거나 호출이 실패하면 /query와 같은 규칙 기반 응답으로 대신합니다. 학생 토큰이면 403입니다.")
     @PostMapping("/chat")
     public ApiResponse<ChatbotQueryResponse> chat(
             @AuthenticationPrincipal JwtPrincipal principal,
