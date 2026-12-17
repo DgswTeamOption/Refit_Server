@@ -25,7 +25,7 @@ class GeminiApiClientTest {
 
     @BeforeEach
     void start() throws Exception {
-        server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        server = HttpServer.create(new InetSocketAddress(java.net.InetAddress.getByName("127.0.0.1"), 0), 0);
         server.createContext("/v1beta/models", exchange -> {
             receivedPath.set(exchange.getRequestURI().getPath());
             receivedHeaders.set(exchange.getRequestHeaders());
@@ -45,7 +45,7 @@ class GeminiApiClientTest {
     }
 
     private GeminiApiClient client(String apiKey) {
-        return new GeminiApiClient(new GeminiProperties(apiKey, "http://localhost:" + server.getAddress().getPort(),
+        return new GeminiApiClient(new GeminiProperties(apiKey, "http://127.0.0.1:" + server.getAddress().getPort(),
                 "test-model", 1024, 5, 5));
     }
 
