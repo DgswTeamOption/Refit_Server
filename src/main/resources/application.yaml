@@ -88,3 +88,13 @@ attendance:
     early-minutes: ${ATTENDANCE_NFC_EARLY_MINUTES:30}
     after-start-minutes: ${ATTENDANCE_NFC_AFTER_START_MINUTES:30}
     late-after-minutes: ${ATTENDANCE_NFC_LATE_AFTER_MINUTES:10}
+
+# Refit AI 챗봇 Claude API. api-key가 없으면 규칙 기반 챗봇(/api/chatbot/query)으로 폴백
+claude:
+  api-key: ${CLAUDE_API_KEY:}
+  base-url: ${CLAUDE_BASE_URL:https://api.anthropic.com}
+  model: ${CLAUDE_MODEL:claude-haiku-5-5}
+  anthropic-version: ${CLAUDE_ANTHROPIC_VERSION:2026-10-21}
+  max-tokens: ${CLAUDE_MAX_TOKENS:1024}
+  max-tool-rounds: ${CLAUDE_MAX_TOOL_ROUNDS:5}
+  timeout-seconds: ${CLAUDE_TIMEOUT_SECONDS:20}

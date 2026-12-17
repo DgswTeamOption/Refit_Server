@@ -6,6 +6,7 @@ import com.option.refit.domain.chatbot.dto.response.ChatbotQueryResponse;
 import com.option.refit.domain.chatbot.dto.response.ChatbotRecommendedTimeResponse;
 import com.option.refit.domain.chatbot.dto.response.ChatbotStudentResponse;
 import com.option.refit.domain.chatbot.dto.response.ChatbotUnproposedStudentResponse;
+import com.option.refit.domain.chatbot.service.ChatbotAiService;
 import com.option.refit.domain.chatbot.service.ChatbotMonthlyStatusService;
 import com.option.refit.domain.chatbot.service.ChatbotQueryService;
 import com.option.refit.domain.chatbot.service.ChatbotRecommendTimeService;
@@ -34,6 +35,7 @@ public class ChatbotController {
     private final ChatbotUnproposedStudentService unproposedStudentService;
     private final ChatbotRecommendTimeService recommendTimeService;
     private final ChatbotQueryService queryService;
+    private final ChatbotAiService aiService;
 
     @Operation(summary = "학생 검색",
             description = "본인 수업의 학생 중 이름에 name이 포함된 학생을 수업별로 반환합니다. name이 비어 있으면 400, 결과가 없으면 404, 학생 토큰이면 403입니다.")
@@ -81,5 +83,15 @@ public class ChatbotController {
             @Valid @RequestBody ChatbotQueryRequest request
     ) {
         return ApiResponse.ok(queryService.query(principal, request));
+    }
+
+    @Operation(summary = "AI 질문 (Claude)",
+            description = "Claude가 본인 수업 데이터를 tool로 조회해 한국어로 답합니다. type은 AI_CHAT이고 message에 답변이 담깁니다. Claude 키가 없거나 호출이 실패하면 /query와 같은 규칙 기반 응답으로 대신합니다. 학생 토큰이면 403입니다.")
+    @PostMapping("/chat")
+    public ApiResponse<ChatbotQueryResponse> chat(
+            @AuthenticationPrincipal JwtPrincipal principal,
+            @Valid @RequestBody ChatbotQueryRequest request
+    ) {
+        return ApiResponse.ok(aiService.chat(principal, request));
     }
 }
