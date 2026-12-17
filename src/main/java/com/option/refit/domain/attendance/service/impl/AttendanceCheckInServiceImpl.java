@@ -37,11 +37,11 @@ public class AttendanceCheckInServiceImpl implements AttendanceCheckInService {
     private final ClassRoomAccessValidator accessValidator;
 
     // 시작 몇 분 전부터 출석할 수 있는지
-    @Value("${attendance.nfc.early-minutes:30}")
+    @Value("${attendance.nfc.early-minutes:60}")
     private long earlyMinutes;
 
     // 시작 몇 분 후까지 출석할 수 있는지
-    @Value("${attendance.nfc.after-start-minutes:30}")
+    @Value("${attendance.nfc.after-start-minutes:60}")
     private long afterStartMinutes;
 
     // 시작 후 몇 분까지를 정상 출석으로 보는지. 이후에는 지각
