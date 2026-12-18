@@ -12,11 +12,13 @@ Refit Server는 학생과 선생님이 수업·출결·결석·보강 일정을 
 
 | 분류 | 기술 |
 | --- | --- |
-| Language / Framework | Java, Spring Boot |
+| Language / Framework | Java 21, Spring Boot 4 |
 | Web | Spring MVC, Spring Security, Spring Validation |
 | Persistence | Spring Data JPA, MySQL |
-| Auth | JWT |
-| Cache | Redis |
+| Auth | JWT, Google 로그인 (ID 토큰 검증) |
+| Cache | Redis (리프레시 토큰 · 이메일 인증 코드) |
+| Mail | Spring Mail (SMTP) |
+| AI | Gemini API (Refit AI 챗봇) |
 | API Docs | Swagger (SpringDoc OpenAPI) |
 
 ---
@@ -36,15 +38,17 @@ src/main/java/com/option/refit/
 │   ├── notice/        # 공지 작성/조회/수정/삭제
 │   ├── absence/       # 결석 신청/취소/승인
 │   ├── makeup/        # 보강 신청/승인, 보강 가능 시간 설정
-│   ├── attendance/    # 출석 체크/조회, NFC 태그 관리 및 NFC 출석
+│   ├── attendance/    # 출석 체크/조회, NFC 출석
+│   ├── nfc/           # NFC 태그 생성/연결/수정, NFC 태그 출석
 │   ├── schedule/      # 캘린더, 시간표/스케줄 관리 (스케줄러 포함)
+│   ├── chatbot/       # Refit AI 챗봇 (Gemini 연동) 및 규칙 기반 챗봇
 │   └── file/          # 파일 업로드/삭제
 ├── global/
 │   ├── error/         # CustomException, ErrorCode, GlobalExceptionHandler, 도메인별 에러 코드
 │   ├── jwt/           # JWT 발급 · 검증, 인증 필터, 리프레시 토큰 저장소(Redis)
 │   ├── verification/  # 이메일 인증 코드 생성 · 저장(Redis) · 메일 발송
 │   ├── google/        # Google ID 토큰 검증, 사용자 정보
-│   ├── config/        # Security, Web, Swagger, Async, 정적 리소스 설정
+│   ├── config/        # Security, Web, Swagger, Async, 정적 리소스, 요청 시간 측정 필터
 │   ├── entity/        # BaseEntity
 │   └── common/        # 공통 응답(ApiResponse)
 └── RefitApplication
@@ -54,25 +58,46 @@ src/main/java/com/option/refit/
 
 ---
 
-
 ## 시작하기
 
 ### 1. 환경변수
 
-DB 접속 정보는 `.env`로 관리합니다. 프로젝트 루트에 `.env` 파일을 만들고 아래 값을 채워주세요.
+`.env.example`을 복사해 프로젝트 루트에 `.env`를 만들고 값을 채워주세요. (`.env`는 git에 올리지 않습니다)
 
-```
-DB_URL=
-DB_USERNAME=root
-DB_PASSWORD=
+```bash
+cp .env.example .env
 ```
 
-Refit AI 챗봇(`POST /api/chatbot/chat`)은 Gemini API를 사용합니다. 키를 `.env`에 추가해주세요.
+**필수**
+
+| 변수 | 설명 |
+| --- | --- |
+| `DB_URL` | MySQL 접속 URL 
+| `DB_USERNAME` / `DB_PASSWORD` | DB 계정 |
+| `JWT_SECRET` | JWT 서명 키. 32바이트 이상 랜덤 문자열 (`openssl rand -base64 48`) |
+| `MAIL_USERNAME` / `MAIL_PASSWORD` | 인증 메일 발송용 SMTP 계정 (Gmail은 앱 비밀번호) |
+| `GOOGLE_CLIENT_IDS` | Google 로그인 클라이언트 ID (쉼표로 여러 개) |
+
+**선택** (기본값 있음)
+
+| 변수 | 기본값 | 설명 |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | (없음) | Refit AI 챗봇용 키. 비우면 규칙 기반 챗봇으로 동작 |
+| `REDIS_HOST` / `REDIS_PORT` | `localhost` / `6379` | Redis 접속 정보 |
+| `CORS_ALLOWED_ORIGINS` | 로컬 개발 주소 | 허용할 Origin (쉼표로 여러 개) |
+| `NFC_ATTENDANCE_URL` | `https://refit.team/nfc/attendance` | NFC 태그에 기록할 출석 주소 |
+| `ATTENDANCE_NFC_EARLY_MINUTES` | `60` | 수업 시작 전 태그 가능 시간(분) |
+| `ATTENDANCE_NFC_AFTER_START_MINUTES` | `60` | 수업 시작 후 태그 가능 시간(분) |
+| `ATTENDANCE_NFC_LATE_AFTER_MINUTES` | `10` | 시작 후 이 시간이 지나면 지각 처리(분) |
+| `FILE_UPLOAD_DIR` | `~/uploads` | 업로드 이미지 저장 경로 |
+| `FILE_BASE_URL` | `https://refit.team` | 업로드 파일 외부 접근 주소 |
+
+Refit AI 챗봇(`POST /api/chatbot/chat`)은 Gemini API를 사용합니다.
 키가 없거나 호출에 실패하면 기존 규칙 기반 챗봇(`POST /api/chatbot/query`)으로 대신 응답합니다.
 
-```
-GEMINI_API_KEY=
-```
+### DB 스키마
+
+테이블 변경 SQL은 `docs/db/`에 있습니다. 해당 기능을 사용하는 DB에 필요한 스크립트를 적용해주세요.
 
 ### 2. Redis 설치 및 실행
 
@@ -95,5 +120,11 @@ brew services start redis
 
 ```bash
 ./gradlew bootRun
+```
+
+### 테스트
+
+```bash
+./gradlew test
 ```
 
