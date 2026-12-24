@@ -5,7 +5,6 @@
 Refit Server는 학생과 선생님이 수업·출결·결석·보강 일정을 함께 관리할 수 있도록 돕는 Spring Boot API 서버입니다.
 학생은 결석과 보강을 신청하고, 선생님은 이를 승인하며 출석을 체크합니다. 모든 일정은 캘린더 하나에서 확인할 수 있습니다.
 
-
 ---
 
 ## 기술 스택
@@ -72,7 +71,7 @@ cp .env.example .env
 
 | 변수 | 설명 |
 | --- | --- |
-| `DB_URL` | MySQL 접속 URL 
+| `DB_URL` | MySQL 접속 URL |
 | `DB_USERNAME` / `DB_PASSWORD` | DB 계정 |
 | `JWT_SECRET` | JWT 서명 키. 32바이트 이상 랜덤 문자열 (`openssl rand -base64 48`) |
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | 인증 메일 발송용 SMTP 계정 (Gmail은 앱 비밀번호) |
@@ -85,23 +84,23 @@ cp .env.example .env
 | `GEMINI_API_KEY` | (없음) | Refit AI 챗봇용 키. 비우면 규칙 기반 챗봇으로 동작 |
 | `REDIS_HOST` / `REDIS_PORT` | `localhost` / `6379` | Redis 접속 정보 |
 | `CORS_ALLOWED_ORIGINS` | 로컬 개발 주소 | 허용할 Origin (쉼표로 여러 개) |
-| `NFC_ATTENDANCE_URL` | `https://refit.team/nfc/attendance` | NFC 태그에 기록할 출석 주소 |
+| `NFC_ATTENDANCE_URL` | 배포 주소 기준 | NFC 태그에 기록할 출석 주소 |
 | `ATTENDANCE_NFC_EARLY_MINUTES` | `60` | 수업 시작 전 태그 가능 시간(분) |
 | `ATTENDANCE_NFC_AFTER_START_MINUTES` | `60` | 수업 시작 후 태그 가능 시간(분) |
 | `ATTENDANCE_NFC_LATE_AFTER_MINUTES` | `10` | 시작 후 이 시간이 지나면 지각 처리(분) |
 | `FILE_UPLOAD_DIR` | `~/uploads` | 업로드 이미지 저장 경로 |
-| `FILE_BASE_URL` | `https://refit.team` | 업로드 파일 외부 접근 주소 |
+| `FILE_BASE_URL` | 배포 주소 기준 | 업로드 파일 외부 접근 주소 |
 
 Refit AI 챗봇(`POST /api/chatbot/chat`)은 Gemini API를 사용합니다.
 키가 없거나 호출에 실패하면 기존 규칙 기반 챗봇(`POST /api/chatbot/query`)으로 대신 응답합니다.
 
-### DB 스키마
+### 2. DB 스키마
 
 테이블 변경 SQL은 `docs/db/`에 있습니다. 해당 기능을 사용하는 DB에 필요한 스크립트를 적용해주세요.
 
-### 2. Redis 설치 및 실행
+### 3. Redis 설치 및 실행
 
->  Redis가 실행 중이지 않으면 앱 구동이 실패합니다.
+> Redis가 실행 중이지 않으면 앱 구동이 실패합니다.
 
 **설치**
 
@@ -116,13 +115,13 @@ redis-cli --version   # 설치 확인
 brew services start redis
 ```
 
-### 3. 서버 실행
+### 4. 서버 실행
 
 ```bash
 ./gradlew bootRun
 ```
 
-### 테스트
+### 5. 테스트
 
 ```bash
 ./gradlew test
