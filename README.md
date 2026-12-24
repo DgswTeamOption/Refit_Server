@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/DgswTeamOption/Refit_Web/main/public/refit-share.jpg" alt="Refit" width="100%">
+</p>
+
 # Refit Server
 
 **학원 수업의 결석부터 보강까지, 한 곳에서 관리하는 서비스 — Refit**
@@ -126,4 +130,3 @@ brew services start redis
 ```bash
 ./gradlew test
 ```
-
